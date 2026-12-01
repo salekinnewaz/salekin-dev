@@ -8,8 +8,10 @@ import { HashScrollController } from '@/components/site/HashScrollController';
 import { ThemeProvider } from '@/components/site/ThemeProvider';
 import { ToastProvider } from '@/components/site/ToastProvider';
 import { buildThemeInitScript } from '@/lib/site/theme-init-script';
+import { SITE_URL, SITE_NAME } from '@/src/lib/site';
 import { getSiteSettings } from '@/lib/queries/site';
 import { listEducationOrdered } from '@/lib/queries/education';
+import { getQaGateStatus } from '@/lib/github/workflow-status';
 import { env } from '@/lib/env';
 import './globals.css';
 
@@ -24,9 +26,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(env.SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(SITE_URL),
   alternates: {
-    canonical: new URL(env.SITE_URL ?? 'http://localhost:3000'),
+    canonical: new URL(SITE_URL),
   },
   title: {
     default: 'Md Salekin Newaz — Senior Software QA Engineer',
@@ -36,6 +38,10 @@ export const metadata: Metadata = {
     'Senior Software QA Engineer and ISTQB® Certified QA professional at Brain Station 23. Playwright automation, AI-driven QA, API and performance testing.',
   applicationName: 'Md Salekin Newaz',
   authors: [{ name: 'Md Salekin Newaz' }],
+  // Next does not auto-link a manually created manifest (only the
+  // `app/manifest.ts` file convention does that when it exists — this
+  // link makes the relationship explicit and survives either path).
+  manifest: '/manifest.webmanifest',
   keywords: [
     'Md Salekin Newaz',
     'Salekin Newaz',
@@ -85,9 +91,13 @@ type RootLayoutProps = {
 };
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const [{ theme, identity }, education] = await Promise.all([
+  const [{ theme, identity }, education, qaGate] = await Promise.all([
     getSiteSettings(),
     listEducationOrdered(),
+    // The quality-gate badge. Cached for an hour by the fetch itself,
+    // and it degrades to an "unknown" state rather than failing the
+    // render — the footer must never be the reason a page breaks.
+    getQaGateStatus(),
   ]);
 
   // Convert hex (#rrggbb) to "rgba(r, g, b, 0.12)" for the soft tint
@@ -117,7 +127,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   // fields Google surfaces in knowledge panels: knowsAbout, worksFor,
   // alumniOf, jobLocation, sameAs. All values come from real
   // identity / settings / education data — no invented profiles.
-  const siteUrl = env.SITE_URL ?? 'http://localhost:3000';
+  const siteUrl = SITE_URL;
   const sameAs = [
     identity.socialGithub,
     identity.socialLinkedin,
@@ -186,7 +196,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${siteUrl}/#website`,
-    name: 'salekin.dev',
+    name: SITE_NAME,
     url: siteUrl,
     description:
       'Md Salekin Newaz — Senior Software QA Engineer. Portfolio, projects, case studies, and QA automation work for real clients.',
@@ -263,7 +273,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         >
           {children}
         </main>
-        <Footer />
+        <Footer qaGate={qaGate} />
         </ToastProvider>
         </ThemeProvider>
         <script

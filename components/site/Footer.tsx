@@ -1,12 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { ResumeModal } from './ResumeModal';
+import { QualityGateBadge } from './QualityGateBadge';
+import type { QaGateResult } from '@/lib/github/workflow-status';
 
 const EMAIL = 'salekinnewaz0@gmail.com';
-const PHONE = '+880 1640-8369595';
 const LINKEDIN = 'https://www.linkedin.com/in/md-salekin-newaz';
-const GITHUB = 'https://github.com/salekin-newaz';
+// The `salekinnewaz` account owns this site's repo, the published
+// reporter and the GitHub Pages deployment. The older `salekin-newaz`
+// account holds the practice repos.
+const GITHUB = 'https://github.com/salekinnewaz';
 
 /**
  * Footer — a single hairline-separated row.
@@ -16,8 +21,16 @@ const GITHUB = 'https://github.com/salekin-newaz';
  * one component, rendered once from the layout, and collapses it into a
  * single row: identity on the left, contact handles and social links on
  * the right.
+ *
+ * The phone number is deliberately not published here. A plaintext
+ * number in public HTML is a scraper target; it is shared on request.
+ *
+ * The `qaGate` prop carries the live quality-gate status, fetched on
+ * the server by the layout. It is passed in rather than fetched here
+ * because this component is a client component — the badge must not
+ * issue a request from the browser.
  */
-export function Footer() {
+export function Footer({ qaGate }: { qaGate: QaGateResult }) {
   const [showResume, setShowResume] = useState(false);
   const year = new Date().getFullYear();
 
@@ -25,27 +38,31 @@ export function Footer() {
     <footer className="relative border-t border-[var(--color-border)]">
       <div className="mx-auto flex max-w-[1480px] flex-col items-center justify-between gap-3 px-5 py-5 sm:px-6 md:flex-row md:gap-6">
         {/* Identity */}
-        <p className="font-mono text-[0.7rem] text-[var(--color-muted)]">
-          © {year}{' '}
-          <span className="text-[var(--color-fg-2)]">Md Salekin Newaz</span>
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="font-mono text-[0.7rem] text-[var(--color-muted)]">
+            © {year}{' '}
+            <span className="text-[var(--color-fg-2)]">Md Salekin Newaz</span>
+          </p>
+          {/* The site's own test results — evidence, not decoration. */}
+          <QualityGateBadge result={qaGate} />
+        </div>
 
         {/* Links */}
         <nav
           aria-label="Footer"
           className="flex flex-wrap items-center justify-center gap-x-1 font-mono text-[0.7rem] text-[var(--color-muted)]"
         >
+          <Link
+            href="/blog"
+            className="inline-flex min-h-8 items-center rounded-md px-2 transition-colors hover:text-[var(--color-accent)]"
+          >
+            Blog
+          </Link>
           <a
             href={`mailto:${EMAIL}`}
             className="inline-flex min-h-8 items-center rounded-md px-2 transition-colors hover:text-[var(--color-accent)]"
           >
             {EMAIL}
-          </a>
-          <a
-            href="tel:+88016408369595"
-            className="inline-flex min-h-8 items-center rounded-md px-2 transition-colors hover:text-[var(--color-accent)]"
-          >
-            {PHONE}
           </a>
           <a
             href={LINKEDIN}

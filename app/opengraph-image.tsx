@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { SITE_NAME } from '@/src/lib/site';
 import { getSiteSettings } from '@/lib/queries/site';
 
 // Route: app/opengraph-image.tsx → /opengraph-image
@@ -131,7 +132,7 @@ export default async function Image() {
             >
               {initials}
             </div>
-            salekin.dev
+            {SITE_NAME}
           </div>
           <div
             style={{
@@ -191,7 +192,20 @@ export default async function Image() {
               marginTop: 16,
             }}
           >
-            <span>●</span>
+            {/* A CSS-drawn dot rather than the "●" glyph. Satori's
+                default font has no glyph for U+25CF, so a literal bullet
+                makes it try to download a fallback font at build time —
+                which fails behind a firewall and prints a warning. A
+                styled div renders with no font lookup at all. */}
+            <div
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                backgroundColor: ringColor,
+                flexShrink: 0,
+              }}
+            />
             {subtitle}
           </div>
         </div>

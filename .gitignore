@@ -46,8 +46,10 @@ memory-bank/
 .agents/
 skills-lock.json
 
-# Source PDF for the CV (the public/ copy is what gets shipped)
-data/
+# Source PDF for the CV (the public/ copy is what gets shipped).
+# Anchored to the repo root — an unanchored `data/` also matches
+# `src/data/`, which is the typed data layer and must be tracked.
+/data/
 .vercel
 .env*
 .scratch/
@@ -59,6 +61,11 @@ scripts/.shots/
 /playwright-report/
 /test-results/
 /playwright/.cache/
+
+# The generated quality-gate summary — rebuilt on every run. The
+# published copy lives in the GitHub Actions Job Summary, so there is
+# no reason to commit this one.
+/playwright-summary.md
 
 # Allure — JSON results + generated static report
 /allure-results/

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { SectionHeader } from './SectionHeader';
 import { SpotlightCard } from './SpotlightCard';
 import { CopyButton } from './CopyButton';
+import { ReporterPlayground } from './ReporterPlayground';
 import {
   CASE_STUDIES,
   OSS_SPOTLIGHT,
@@ -19,7 +20,7 @@ import { CaseStudyModal } from './CaseStudyModal';
  * Three parts:
  *   1. A full-width open-source spotlight for
  *      `playwright-summary-reporter`, with a copyable install command
- *      and a miniature GitHub Step Summary preview.
+ *      and the interactive reporter playground.
  *   2. A filter row (All / Open Source / Enterprise) that toggles
  *      which cards are shown.
  *   3. A 3-column grid of equal-height case study cards, each with a
@@ -28,7 +29,15 @@ import { CaseStudyModal } from './CaseStudyModal';
  * The OSS spotlight is always visible — it is the proof point for the
  * open-source work. The filter controls the case study grid below it.
  */
-export function WorkSection() {
+export function WorkSection({
+  npmDownloads,
+  githubStars,
+}: {
+  /** Live npm download count, or null when the registry was unreachable. */
+  npmDownloads: number | null;
+  /** Live GitHub star count, or null when the API was unreachable. */
+  githubStars: number | null;
+}) {
   const [filter, setFilter] = useState<WorkFilterId>('all');
   const [openCase, setOpenCase] = useState<CaseStudy | null>(null);
 
@@ -121,7 +130,13 @@ export function WorkSection() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
                 >
-                  GitHub <span aria-hidden="true">↗</span>
+                  GitHub{' '}
+                  {githubStars !== null ? (
+                    <span className="font-mono text-[0.68rem] text-[var(--color-muted)]">
+                      ★ {githubStars}
+                    </span>
+                  ) : null}
+                  <span aria-hidden="true">↗</span>
                 </a>
                 <a
                   href={OSS_SPOTLIGHT.npmUrl}
@@ -129,69 +144,30 @@ export function WorkSection() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
                 >
-                  npm <span aria-hidden="true">↗</span>
+                  npm{' '}
+                  {npmDownloads !== null ? (
+                    <span className="font-mono text-[0.68rem] text-[var(--color-muted)]">
+                      {npmDownloads.toLocaleString('en-US')} dl
+                    </span>
+                  ) : null}
+                  <span aria-hidden="true">↗</span>
                 </a>
               </div>
-            </div>
 
-            {/* Right — 5 cols: miniature PR preview */}
-            <div className="border-t border-[var(--color-border)] bg-[var(--color-bg-2)] p-5 sm:p-6 lg:col-span-5 lg:border-l lg:border-t-0">
-              <p className="font-mono text-[0.6rem] uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                Step Summary · PR preview
-              </p>
-              <div className="mt-2.5 overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]">
-                <div className="flex items-center gap-1.5 border-b border-[var(--color-border)] px-2.5 py-1.5">
-                  <span aria-hidden="true" className="flex gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#ff5f57]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#febc2e]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#28c840]" />
-                  </span>
-                  <span className="ml-1 truncate font-mono text-[0.58rem] text-[var(--color-muted)]">
-                    GITHUB_STEP_SUMMARY
-                  </span>
-                </div>
-                <table className="w-full border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-[var(--color-border)]">
-                      <th className="px-2.5 py-1.5 font-mono text-[0.55rem] uppercase tracking-wider text-[var(--color-muted)]">
-                        Browser
-                      </th>
-                      <th className="px-2.5 py-1.5 font-mono text-[0.55rem] uppercase tracking-wider text-[var(--color-muted)]">
-                        Pass
-                      </th>
-                      <th className="px-2.5 py-1.5 font-mono text-[0.55rem] uppercase tracking-wider text-[var(--color-muted)]">
-                        Fail
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      ['Chromium', '48', '0'],
-                      ['WebKit', '48', '0'],
-                      ['Mobile Safari', '32', '0'],
-                    ].map(([browser, pass, fail]) => (
-                      <tr
-                        key={browser}
-                        className="border-b border-[var(--color-border)] last:border-b-0"
-                      >
-                        <td className="px-2.5 py-1.5 font-mono text-[0.62rem] text-[var(--color-fg)]">
-                          {browser}
-                        </td>
-                        <td className="px-2.5 py-1.5 font-mono text-[0.62rem] text-[var(--color-accent)]">
-                          {pass}
-                        </td>
-                        <td className="px-2.5 py-1.5 font-mono text-[0.62rem] text-[var(--color-muted)]">
-                          {fail}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="mt-2.5 text-[0.7rem] leading-relaxed text-[var(--color-muted)]">
+              <p className="mt-4 text-[0.7rem] leading-relaxed text-[var(--color-muted)]">
                 No runtime dependencies — the reporter never enters your
                 dependency graph.
               </p>
+            </div>
+
+            {/* Right — 5 cols: the interactive playground */}
+            <div className="border-t border-[var(--color-border)] bg-[var(--color-bg-2)] p-5 sm:p-6 lg:col-span-5 lg:border-l lg:border-t-0">
+              <p className="font-mono text-[0.6rem] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                Live playground · try a CI run
+              </p>
+              <div className="mt-2.5">
+                <ReporterPlayground />
+              </div>
             </div>
           </div>
         </SpotlightCard>

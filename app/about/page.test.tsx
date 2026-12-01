@@ -27,8 +27,10 @@ vi.mock('@/lib/queries/site', () => ({
   })),
 }));
 
-vi.mock('@/lib/env', () => ({
-  env: { SITE_URL: 'https://salekin-dev.vercel.app' },
+vi.mock('@/src/lib/site', () => ({
+  SITE_URL: 'https://salekin-dev.vercel.app',
+  SITE_NAME: 'salekin.dev',
+  absoluteUrl: (path = '/') => `https://salekin-dev.vercel.app${path}`,
 }));
 
 import AboutPage from './page';

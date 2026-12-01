@@ -1,0 +1,118 @@
+name: QA Gate
+
+# The portfolio's own quality gate.
+#
+# This workflow is the visible half of the site's Quality Gate badge:
+# it runs the Playwright suite in tests/portfolio.spec.ts against a
+# production build, and publishes the result into the GitHub Actions
+# Job Summary using the author's own `playwright-summary-reporter`
+# package — the same reporter the portfolio documents and demos.
+#
+# It is deliberately separate from ci.yml:
+#
+#   - ci.yml      builds, unit-tests and deploys. It is the fast gate.
+#   - qa-gate.yml builds and exercises the real site end to end. It is
+#                 the slower, deeper gate, and it is what the badge
+#                 on the site points at.
+#
+# Running them in parallel means a reviewer sees the E2E result while
+# the deploy is still in flight.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: qa-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    name: Playwright quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Prepare test DB
+        # The build renders pages at build time and queries the DB
+        # (Setting, Project, Experience), so the schema and seed data
+        # must exist before the build runs.
+        run: pnpm db:push && pnpm db:seed
+        env:
+          DATABASE_URL: file:/tmp/salekin-dev-qa-gate.db
+          NODE_ENV: test
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+        env:
+          DATABASE_URL: file:/tmp/salekin-dev-qa-gate.db
+          NODE_ENV: test
+
+      - name: Build
+        run: pnpm build
+        env:
+          DATABASE_URL: file:/tmp/salekin-dev-qa-gate.db
+          NODE_ENV: test
+          ADMIN_PASSWORD: test-admin-pass-1234
+          ADMIN_SESSION_SECRET: ci-build-session-secret-at-least-32-chars
+
+      - name: Playwright quality gate
+        # `playwright-summary-reporter` detects GITHUB_STEP_SUMMARY
+        # automatically, so the run renders straight into the Job
+        # Summary tab with no extra wiring.
+        run: pnpm qa:gate
+        env:
+          DATABASE_URL: file:/tmp/salekin-dev-qa-gate.db
+          NODE_ENV: test
+          CI: 1
+
+      - name: Upload the quality-gate summary
+        # The rendered Markdown is kept as an artifact so it is
+        # downloadable even when the Job Summary is missed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-summary
+          path: playwright-summary.md
+          if-no-files-found: ignore
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -5,6 +5,7 @@ import {
   CAREER,
   CREDENTIALS,
   STACK_GROUPS,
+  yearsOfExperience,
 } from '@/src/data/experience';
 
 /**
@@ -24,10 +25,9 @@ const RESUME_URL = '/Md_Salekin_Newaz.pdf';
 
 const CONTACT = {
   email: 'salekinnewaz0@gmail.com',
-  phone: '+880 1640-8369595',
   location: 'Dhaka, Bangladesh',
   linkedin: 'https://www.linkedin.com/in/md-salekin-newaz',
-  github: 'https://github.com/salekin-newaz',
+  github: 'https://github.com/salekinnewaz',
 };
 
 export function ResumeModal({ onClose }: { onClose: () => void }) {
@@ -49,9 +49,6 @@ export function ResumeModal({ onClose }: { onClose: () => void }) {
         <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.68rem] text-[var(--color-muted)]">
           <a href={`mailto:${CONTACT.email}`} className="hover:text-[var(--color-accent)]">
             {CONTACT.email}
-          </a>
-          <a href={`tel:+88016408369595`} className="hover:text-[var(--color-accent)]">
-            {CONTACT.phone}
           </a>
           <span>{CONTACT.location}</span>
           <a
@@ -81,10 +78,11 @@ export function ResumeModal({ onClose }: { onClose: () => void }) {
             Profile
           </h3>
           <p className="mt-1.5 text-[0.88rem] leading-relaxed text-[var(--color-fg-2)]">
-            Senior Software QA Engineer with 5+ years across web, mobile,
-            API and IoT products. ISTQB® Certified, delivering Playwright
-            automation, AI-driven QA workflows and release sign-off for
-            international clients in Norway, Canada and the USA.
+            Senior Software QA Engineer with {yearsOfExperience()} years
+            across web, mobile, API and IoT products. ISTQB® Certified,
+            delivering Playwright automation, AI-driven QA workflows and
+            release sign-off for international clients in Norway, Canada
+            and the USA.
           </p>
         </section>
 

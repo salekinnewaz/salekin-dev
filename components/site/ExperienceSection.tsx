@@ -7,6 +7,7 @@ import {
   CAREER,
   CREDENTIALS,
   STACK_GROUPS,
+  yearsOfExperience,
 } from '@/src/data/experience';
 
 /**
@@ -25,6 +26,11 @@ export function ExperienceSection() {
     CAREER.find((c) => c.defaultOpen)?.id ?? CAREER[0]?.id ?? null,
   );
 
+  // Derived from CAREER_START so this sentence can never disagree with
+  // the "5+ Years" figure in the hero metric bar.
+  const years = yearsOfExperience();
+  const roles = CAREER.length;
+
   return (
     <section
       id="experience"
@@ -35,7 +41,7 @@ export function ExperienceSection() {
           index="04"
           name="Experience"
           title="Where the work happened"
-          description="Four years across five roles — from a QA internship to owning release sign-off for international clients."
+          description={`${years} years across ${roles} roles — from a QA internship to owning release sign-off for international clients.`}
         />
 
         <div className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -174,6 +180,23 @@ export function ExperienceSection() {
                       <span className="mt-0.5 block text-[0.68rem] leading-tight text-[var(--color-muted)]">
                         {c.detail}
                       </span>
+                      {/*
+                        The verification link. It only appears when a
+                        real URL has been supplied for the credential —
+                        a dead link would be worse than no link, and an
+                        unverified claim should not look verified.
+                      */}
+                      {c.verifyUrl ? (
+                        <a
+                          href={c.verifyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-0.5 text-[0.66rem] font-medium text-[var(--color-accent)] underline decoration-[var(--color-border-strong)] underline-offset-2 transition-colors hover:decoration-[var(--color-accent)]"
+                        >
+                          Verify
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : null}
                     </span>
                   </li>
                 ))}

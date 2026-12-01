@@ -75,7 +75,10 @@ export const OSS_SPOTLIGHT: OssSpotlight = {
     'Turn a Playwright run into a readable GitHub Actions summary — with zero dependencies.',
   description:
     'A Playwright reporter that writes a GITHUB_STEP_SUMMARY table straight from your test run: per-browser pass counts, durations, and failed specs — with no runtime dependencies to audit or upgrade. Drop it into an existing pipeline and the job summary fills itself in.',
-  repoUrl: 'https://github.com/salekin-newaz/playwright-summary-reporter',
+  // The repository lives under the `salekinnewaz` account — the same
+  // owner as the published npm package. The older `salekin-newaz`
+  // account holds the practice repos but not this one.
+  repoUrl: 'https://github.com/salekinnewaz/playwright-summary-reporter',
   npmUrl: 'https://www.npmjs.com/package/playwright-summary-reporter',
   installCommand: 'npm i -D playwright-summary-reporter',
   rerunCommand: 'npx playwright test --reporter=playwright-summary-reporter',
@@ -89,30 +92,32 @@ export const OSS_SPOTLIGHT: OssSpotlight = {
 } as const;
 
 /**
- * The three enterprise case studies. `rs-sjoliv` is the rideshare
- * platform; `norway-release-programme` is the 3-release Norway
- * engagement; `multi-industry-qa-architecture` covers the 4+ concurrent
- * international projects.
+ * The three enterprise case studies. `rs-sjoliv` is the Redningsselskapet
+ * (Norwegian Sea Rescue Society) member-portal engagement; `norway-release-programme`
+ * is the 3-release Norway engagement for the same client group; and
+ * `multi-industry-qa-architecture` covers the 4+ concurrent international
+ * projects.
  */
 export const CASE_STUDIES: readonly CaseStudy[] = [
   {
     slug: 'rs-sjoliv',
-    title: 'RS Sjoliv — Rideshare Platform',
-    subtitle: 'Full-cycle QA for a web + mobile rideshare product',
-    category: 'Rideshare',
+    title: 'RS Sjoliv — Member Portal QA',
+    subtitle:
+      'Full-cycle QA for the Norwegian Sea Rescue Society’s web-based member portal',
+    category: 'Maritime · Member Portal',
     summary:
-      'End-to-end QA ownership for a rideshare platform delivered as a client engagement — from requirement analysis through production release, across web and mobile.',
+      'End-to-end QA ownership for RS Sjoliv, the web-based member portal delivered for Redningsselskapet (the Norwegian Sea Rescue Society) — from requirement analysis through production release.',
     metrics: [
       { value: '100%', label: 'API contract coverage' },
       { value: 'Every sprint', label: 'regression + sanity gate' },
-      { value: 'Web + Mobile', label: 'surfaces tested' },
+      { value: 'Web', label: 'member portal surface' },
     ],
     challenge:
-      'A rideshare product with a mobile app, a web client and a booking API — each with its own regression surface. Requirement ambiguity at kickoff, and no automation, meant every release depended on manual regression cycles.',
+      'A member portal where the contract with the user is trust: members log in to see their membership status, dues and entitlements, and a regression that locks someone out of their rescue-service benefits is a support incident, not a cosmetic bug. Requirement ambiguity at kickoff and no automation meant every release depended on manual regression cycles.',
     approach: [
       'Analyzed client requirements and translated them into a structured test plan and test data strategy',
-      'Designed and executed API tests for the booking flow with Postman and Swagger',
-      'Ran load testing with k6 and JMeter to find booking-path bottlenecks under peak demand',
+      'Designed and executed API tests for the membership and authentication flows with Postman and Swagger',
+      'Ran load testing with k6 and JMeter to find member-login bottlenecks under peak demand',
       'Drove regression and sanity suites for every sprint, reporting bugs on Azure DevOps',
       'Wrote the first Selenium automation scripts to remove the highest-churn manual cases',
     ],

@@ -5,6 +5,8 @@
  * and the seeded Experience / Education rows. Nothing is invented.
  */
 
+import { FALLBACK_NPM_DOWNLOADS } from '@/lib/npm/github-stats';
+
 /** One entry in the career timeline accordion. */
 export type CareerEntry = {
   /** Stable id — React key and accordion panel id. */
@@ -24,6 +26,47 @@ export type CareerEntry = {
   /** Whether the entry is expanded by default. */
   defaultOpen: boolean;
 };
+
+/**
+ * The month the career started — the earliest role on the timeline
+ * (SEBPO, Nov 2021). This is the single anchor for every
+ * "years of experience" figure the site states, so the number can never
+ * drift out of sync with the timeline below.
+ */
+export const CAREER_START = { year: 2021, month: 10 } as const; // month is 0-indexed: 10 = November
+
+/**
+ * Years of professional QA experience, computed from `CAREER_START` to
+ * today. Floored, so it only counts a year once it is genuinely
+ * complete — the same convention a CV uses.
+ *
+ * Every surface that states a number of years (the hero metric, the
+ * experience intro, the About page, the JSON-LD description) reads this
+ * one function. That is what guarantees the "5+" in one section can
+ * never disagree with a hand-written number in another section.
+ */
+export function yearsOfExperience(now: Date = new Date()): number {
+  const elapsed =
+    (now.getFullYear() - CAREER_START.year) * 12 +
+    (now.getMonth() - CAREER_START.month);
+  return Math.max(0, Math.floor(elapsed / 12));
+}
+
+/**
+ * The years-of-experience figure as it appears in copy: a bare number
+ * with a trailing "+" (e.g. `"5+"`).
+ */
+export function yearsOfExperienceLabel(now: Date = new Date()): string {
+  return `${yearsOfExperience(now)}+`;
+}
+
+/**
+ * The career span as a human-readable string, e.g. `"Nov 2021 — Present"`.
+ * Used wherever the site names the start of the career.
+ */
+export function careerSpanLabel(): string {
+  return 'Nov 2021 — Present';
+}
 
 /**
  * The career timeline. Ordered newest first. The senior role is expanded
@@ -74,9 +117,9 @@ export const CAREER: readonly CareerEntry[] = [
     location: 'Dhaka, Bangladesh',
     period: 'May 2022 — Dec 2023',
     summary:
-      'Project: RS Sjoliv — a rideshare platform. Full-cycle QA from requirement analysis through production release.',
+      'Project: RS Sjoliv — the Redningsselskapet (Norwegian Sea Rescue Society) member portal. Full-cycle QA from requirement analysis through production release.',
     bullets: [
-      'Tested the RS app and web application across both surfaces',
+      'Tested the RS Sjoliv member portal web application end to end, including membership and authentication flows',
       'Analyzed client requirements, prepared test data and authored the test plan and test cases',
       'Ran API testing with Postman and Swagger, and load testing with k6 and JMeter',
       'Reported bugs on Azure DevOps and ran regression and sanity testing every sprint',
@@ -128,6 +171,26 @@ export type Credential = {
   detail: string;
   /** True when this credential is the headline (ISTQB® Foundation). */
   featured?: boolean;
+  /**
+   * Optional link to where the credential can be independently checked.
+   *
+   * When present, the card renders a "Verify ↗" link. Leaving it off
+   * is the honest default — a link that 404s is worse than no link.
+   *
+   * TODO(salekin): paste the real verification URLs here.
+   *   - ISTQB: the "Successful Candidate Register" entry at
+   *     https://www.istqb.org/certifications/certified-tester-foundation-level
+   *     (the register itself is not public, so consider the ISTQB
+   *     "Verify a Certificate" form or a Credly badge).
+   *   - Credly: https://credly.com/<your-profile>
+   *   - AWS: https://aws.amazon.com/verification (the SkillsBuild
+   *     "View my achievements" link).
+   *   - Cisco: https://skillsforall.com/ (NetAcad "My Learning" →
+   *     Achievements → share).
+   *   - NVIDIA DLI: https://www.nvidia.com/en-us/training/ (the DLI
+   *     "My Learning" achievements page).
+   */
+  verifyUrl?: string;
 };
 
 /**
@@ -139,6 +202,8 @@ export const CREDENTIALS: readonly Credential[] = [
     label: 'ISTQB® Certified Tester — Foundation Level',
     detail: 'International Software Testing Qualifications Board',
     featured: true,
+    // TODO(salekin): add the ISTQB candidate register / Credly link.
+    verifyUrl: undefined,
   },
   {
     label: 'B.Sc. in Computer Science & Engineering',
@@ -148,14 +213,20 @@ export const CREDENTIALS: readonly Credential[] = [
   {
     label: 'AWS Cloud Foundations',
     detail: 'Amazon Web Services',
+    // TODO(salekin): add the AWS SkillsBuild achievements link.
+    verifyUrl: undefined,
   },
   {
     label: 'Cisco IoT',
     detail: 'Cisco Networking Academy',
+    // TODO(salekin): add the NetAcad achievements share link.
+    verifyUrl: undefined,
   },
   {
     label: 'NVIDIA DLI — Deep Learning',
     detail: 'NVIDIA Deep Learning Institute',
+    // TODO(salekin): add the NVIDIA DLI achievements link.
+    verifyUrl: undefined,
   },
   {
     label: 'GitHub Copilot for QA',
@@ -210,11 +281,18 @@ export const STACK_GROUPS: readonly StackGroup[] = [
  * source. `link` and `supporting` are therefore optional — a metric
  * without them renders as a plain number / label / detail triple.
  *
- * `downloads` is kept as its own field rather than being baked into
- * `value` so the npm download count can later be wired to live data
- * without touching the layout.
+ * `npmDownloads` is the live download count fetched from the npm
+ * registry. When it is supplied, the metric shows the live figure;
+ * when it is not, it falls back to the last known good total. The
+ * count never appears as an invented number.
+ *
+ * This is a function rather than a constant because the first metric's
+ * value is derived from `CAREER_START` — see `yearsOfExperience`.
  */
-export const CREDIBILITY_METRICS: readonly {
+export function credibilityMetrics(
+  now: Date = new Date(),
+  npmDownloads?: number | null,
+): readonly {
   value: string;
   label: string;
   detail: string;
@@ -229,40 +307,55 @@ export const CREDIBILITY_METRICS: readonly {
     text: string;
     icon: 'github';
   };
-}[] = [
-  {
-    value: '5+',
-    label: 'Years in QA & Development',
-    detail: 'Jan 2022 — Present, ISTQB® Certified',
-    icon: 'briefcase',
-  },
-  {
-    value: '10+',
-    label: 'Global Projects',
-    detail: 'Norway · Canada · USA',
-    icon: 'globe',
-  },
-  {
-    value: '100+',
-    label: 'Production Releases',
-    detail: 'Delivered with confidence',
-    icon: 'rocket',
-  },
-  {
-    // The download count is the npm registry's total for the package.
-    // It lives in its own field so it can be replaced by a live
-    // registry lookup later without changing anything else.
-    value: '435+',
-    label: 'npm Downloads',
-    detail: '',
-    icon: 'package',
-    link: {
-      text: 'playwright-summary-reporter',
-      href: 'https://www.npmjs.com/package/playwright-summary-reporter?activeTab=versions',
+}[] {
+  // The last known good download total, used when the registry cannot
+  // be reached. It is a real figure, not a placeholder — imported from
+  // the live-stats module so there is exactly one copy of this number
+  // in the codebase.
+  const downloads = npmDownloads ?? FALLBACK_NPM_DOWNLOADS;
+
+  return [
+    {
+      value: yearsOfExperienceLabel(now),
+      label: 'Years in QA & Development',
+      detail: `${careerSpanLabel()}, ISTQB® Certified`,
+      icon: 'briefcase',
     },
-    supporting: {
-      text: 'Open Source Contributor',
-      icon: 'github',
+    {
+      value: '10+',
+      label: 'Global Projects',
+      detail: 'Norway · Canada · USA',
+      icon: 'globe',
     },
-  },
-] as const;
+    {
+      value: '100+',
+      label: 'Production Releases',
+      detail: 'Delivered with confidence',
+      icon: 'rocket',
+    },
+    {
+      // The download count is the npm registry's total for the package.
+      // A live figure is preferred; the fallback keeps the metric
+      // populated when the registry is unreachable.
+      value: `${downloads.toLocaleString('en-US')}+`,
+      label: 'npm Downloads',
+      detail: '',
+      icon: 'package',
+      link: {
+        text: 'playwright-summary-reporter',
+        href: 'https://www.npmjs.com/package/playwright-summary-reporter?activeTab=versions',
+      },
+      supporting: {
+        text: 'Open Source Contributor',
+        icon: 'github',
+      },
+    },
+  ];
+}
+
+/**
+ * Back-compat alias for the previous constant export. Consumers that
+ * want the metrics with the years figure evaluated should call
+ * `credibilityMetrics()` instead.
+ */
+export const CREDIBILITY_METRICS = credibilityMetrics();

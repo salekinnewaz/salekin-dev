@@ -30,10 +30,16 @@ function extractToc(markdown: string | null): TocItem[] {
 
 type Props = {
   markdown: string | null;
+  /**
+   * Extra sections appended after the markdown headings — used by the
+   * deep case study, whose five sections are rendered from structured
+   * data rather than from the markdown body.
+   */
+  extraItems?: TocItem[];
 };
 
-export function ProjectToc({ markdown }: Props) {
-  const items = extractToc(markdown);
+export function ProjectToc({ markdown, extraItems = [] }: Props) {
+  const items = [...extractToc(markdown), ...extraItems];
   if (items.length < 2) return null;
 
   return (

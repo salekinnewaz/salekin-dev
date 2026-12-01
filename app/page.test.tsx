@@ -18,10 +18,25 @@ vi.mock('@/lib/queries/projects', () => ({
   getFeaturedProjects: vi.fn().mockResolvedValue([]),
   listPublishedProjects: vi.fn().mockResolvedValue([]),
 }));
+// The live package stats hit two public APIs. They are mocked so the
+// test is deterministic and never depends on the network.
+vi.mock('@/lib/npm/github-stats', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/npm/github-stats')>();
+  return {
+    ...actual,
+    getPackageStats: vi.fn().mockResolvedValue({
+      downloads: actual.FALLBACK_NPM_DOWNLOADS,
+      stars: null,
+      live: false,
+    }),
+  };
+});
 
 import { getSiteSettings } from '@/lib/queries/site';
 import { listExperiencesOrdered } from '@/lib/queries/experiences';
 import { listEducationOrdered } from '@/lib/queries/education';
+import { yearsOfExperienceLabel } from '@/src/data/experience';
+import { FALLBACK_NPM_DOWNLOADS } from '@/lib/npm/github-stats';
 import HomePage from './page';
 
 const identityBase = {
@@ -178,7 +193,7 @@ describe('HomePage', () => {
   it('renders the four credibility metrics from the verified CV', async () => {
     const ui = await HomePage();
     await renderHomePage(ui);
-    expect(screen.getByText('5+')).toBeInTheDocument();
+    expect(screen.getByText(yearsOfExperienceLabel())).toBeInTheDocument();
     expect(screen.getByText(/Years in QA/i)).toBeInTheDocument();
     // Scope to the hero's metric list — "Production Releases" also
     // appears in the experience section copy.
@@ -187,7 +202,11 @@ describe('HomePage', () => {
     expect(
       within(heroMetrics).getByText(/Production Releases/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('435+')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `${FALLBACK_NPM_DOWNLOADS.toLocaleString('en-US')}+`,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/npm Downloads/i)).toBeInTheDocument();
     // The package name is a real link to the npm registry, and it
     // opens in a new tab without leaking the referrer.
@@ -250,11 +269,16 @@ describe('HomePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the four engineering notes', async () => {
+  it('renders the four engineering notes, each linking to its own route', async () => {
     const ui = await HomePage();
     await renderHomePage(ui);
-    const buttons = screen.getAllByRole('button', { name: /read article/i });
-    expect(buttons.length).toBe(4);
+    // Each note links to `/blog/[slug]` — a real, shareable page —
+    // rather than opening a modal.
+    const links = screen.getAllByRole('link', { name: /read article/i });
+    expect(links.length).toBe(4);
+    for (const link of links) {
+      expect(link.getAttribute('href')).toMatch(/^\/blog\/[a-z0-9-]+$/);
+    }
   });
 
   it('renders the career timeline with the current role expanded', async () => {
@@ -306,13 +330,15 @@ describe('HomePage', () => {
     ]);
   });
 
-  it('renders the verified email, phone and Dhaka clock label', async () => {
+  it('renders the verified email and Dhaka clock label without a phone number', async () => {
     const ui = await HomePage();
     await renderHomePage(ui);
     expect(
       screen.getAllByText('salekinnewaz0@gmail.com').length,
     ).toBeGreaterThan(0);
-    expect(screen.getAllByText('+880 1640-8369595').length).toBeGreaterThan(0);
+    // The phone number is deliberately not published on public pages.
+    expect(screen.queryByText(/1640/)).toBeNull();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     expect(screen.getByText(/Dhaka, BD · UTC\+6/)).toBeInTheDocument();
   });
 });

@@ -1,24 +1,36 @@
 import type { MetadataRoute } from 'next';
-import { env } from '@/lib/env';
+import { SITE_URL } from '@/src/lib/site';
+import { POSTS } from '@/src/data/posts';
 import { listPublishedProjects } from '@/lib/queries/projects';
 
 // Sitemap policy notes:
 //
-//   - /about is INCLUDED. It's a real standalone page (was previously a
+//   - Only real, canonical, HTTP 200 routes are listed. Search engines
+//     ignore `#fragment` identifiers in XML sitemaps, and several of the
+//     old anchors (`#about`, `#skills`, `#education`) no longer exist as
+//     section IDs on the homepage — listing them was pure noise.
+//
+//   - `/about` is INCLUDED. It's a real standalone page (was previously a
 //     server-redirect to /#about). Listed separately so crawlers index
 //     it as a distinct URL with its own canonical, OG, and JSON-LD.
 //
-//   - /contact is still a server-redirect to /#contact (see
-//     app/contact/page.tsx). The hash anchor is listed below so the
-//     section itself is surfaced without burning crawl budget on a
-//     redirect target.
+//   - `/contact` is still a server-redirect to /#contact (see
+//     app/contact/page.tsx). It is deliberately NOT listed: a redirect
+//     target in a sitemap wastes crawl budget.
 //
-//   - /admin/* is omitted because robots.txt disallows it (see
+//   - `/projects/[slug]` comes from the published projects table, so the
+//     sitemap stays in sync with the admin panel automatically.
+//
+//   - `/blog` and `/blog/[slug]` come from the static post list in
+//     `src/data/posts.ts`. The posts are a typed constant rather than
+//     a database table, so the sitemap reads them directly.
+//
+//   - `/admin/*` is omitted because robots.txt disallows it (see
 //     app/robots.ts). The same rule applies for any future auth-gated
 //     route.
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = env.SITE_URL ?? 'http://localhost:3000';
+  const base = SITE_URL;
   const now = new Date();
 
   const projects = await listPublishedProjects();
@@ -52,34 +64,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
     {
-      url: `${base}/#about`,
+      url: `${base}/blog`,
       lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${base}/#experience`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${base}/#skills`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${base}/#education`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
-    {
-      url: `${base}/#contact`,
-      lastModified: now,
-      changeFrequency: 'yearly',
+      changeFrequency: 'weekly',
       priority: 0.7,
     },
+    ...POSTS.map((p) => ({
+      url: `${base}/blog/${p.slug}`,
+      lastModified: new Date(p.date),
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
   ];
 }

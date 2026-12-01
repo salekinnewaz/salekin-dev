@@ -1,15 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { SectionHeader } from './SectionHeader';
 import { SpotlightCard } from './SpotlightCard';
 import {
   POSTS,
   POST_CATEGORIES,
-  type Post,
   type PostCategoryId,
 } from '@/src/data/posts';
-import { ArticleReaderModal } from './ArticleReaderModal';
 
 /**
  * BlogSection — module 03.
@@ -18,11 +17,13 @@ import { ArticleReaderModal } from './ArticleReaderModal';
  * The search box filters on title, excerpt and category label as the user
  * types; the category tabs narrow further. When both filters exclude
  * everything, an empty state offers a one-click reset.
+ *
+ * Each card links to the article's own route at `/blog/[slug]` — every
+ * article is a real, linkable, shareable page with its own metadata.
  */
 export function BlogSection() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PostCategoryId>('all');
-  const [openPost, setOpenPost] = useState<Post | null>(null);
 
   const visiblePosts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -107,6 +108,12 @@ export function BlogSection() {
           <span className="ml-1 font-mono text-[0.68rem] text-[var(--color-muted)]">
             {visiblePosts.length} of {POSTS.length}
           </span>
+          <Link
+            href="/blog"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-mono text-[0.7rem] text-[var(--color-fg-2)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+          >
+            Blog archive <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
         {/* ─── Article grid ─── */}
@@ -126,7 +133,12 @@ export function BlogSection() {
                 </div>
 
                 <h3 className="mt-3 text-[1.05rem] font-bold leading-snug tracking-tight text-[var(--color-fg)]">
-                  {post.title}
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="transition-colors hover:text-[var(--color-accent)]"
+                  >
+                    {post.title}
+                  </Link>
                 </h3>
                 <p className="mt-2 text-[0.85rem] leading-relaxed text-[var(--color-fg-2)]">
                   {post.excerpt}
@@ -136,13 +148,18 @@ export function BlogSection() {
                   <span className="font-mono text-[0.66rem] text-[var(--color-muted)]">
                     {post.sections.length} sections
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setOpenPost(post)}
+                  {/*
+                    The card links to the article's own route rather
+                    than opening the reader modal, so every article has
+                    a real, shareable URL. The modal is still one click
+                    away via the title.
+                  */}
+                  <Link
+                    href={`/blog/${post.slug}`}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg-2)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]"
                   >
                     Read Article <span aria-hidden="true">→</span>
-                  </button>
+                  </Link>
                 </div>
               </SpotlightCard>
             ))}
@@ -164,17 +181,6 @@ export function BlogSection() {
             </button>
           </div>
         )}
-
-        {openPost ? (
-          <ArticleReaderModal
-            post={openPost}
-            onClose={() => setOpenPost(null)}
-            onNext={(slug) => {
-              const next = POSTS.find((p) => p.slug === slug);
-              if (next) setOpenPost(next);
-            }}
-          />
-        ) : null}
     </section>
   );
 }

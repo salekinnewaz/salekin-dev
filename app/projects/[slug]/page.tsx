@@ -9,10 +9,48 @@ import { ProjectCard } from '@/components/site/ProjectCard';
 import { ProjectHero } from '@/components/site/ProjectHero';
 import { ProjectMarkdown } from '@/components/site/ProjectMarkdown';
 import { ProjectToc } from '@/components/site/ProjectToc';
-import { env } from '@/lib/env';
+import { CaseStudyDetail } from '@/components/site/CaseStudyDetail';
+import { SITE_URL } from '@/src/lib/site';
+import { getCaseStudyDetail } from '@/src/data/case-studies';
 import { normalizeMetaDescription } from '@/lib/seo/description';
 
 type Params = { slug: string };
+
+// The case study is read from the database, so the page is revalidated
+// hourly and served from the edge cache rather than being rendered on
+// every request. Nothing edits `Project` rows from the admin panel, so
+// there is no revalidation hook to wire up here.
+export const revalidate = 3600;
+
+/**
+ * The published project slugs, resolved at build time.
+ *
+ * Without this, a dynamic segment has no static paths and Next renders
+ * it on every request — the `revalidate` above would be ignored and the
+ * page would be sent with `no-store`. Listing the slugs makes the
+ * segment statically generated *and* revalidated hourly, so an
+ * unlisted slug still resolves on demand (Next falls back to a dynamic
+ * render for paths outside `generateStaticParams`).
+ */
+export async function generateStaticParams(): Promise<Params[]> {
+  const projects = await listPublishedProjects();
+  return projects.map((p) => ({ slug: p.slug }));
+}
+
+/**
+ * The five anchors of the deep case study, in the order they render.
+ *
+ * Kept next to the page so the table of contents and the rendered
+ * sections can never disagree about what exists — the section list is
+ * the same list the case-study component draws.
+ */
+const CASE_STUDY_SECTIONS = [
+  { id: 'overview', text: 'Overview' },
+  { id: 'risk-and-challenge', text: 'Risk & Challenge' },
+  { id: 'qa-architecture', text: 'QA Architecture' },
+  { id: 'code-and-pipeline', text: 'Code & Pipeline' },
+  { id: 'impact', text: 'Impact' },
+] as const;
 
 export async function generateMetadata({
   params,
@@ -27,13 +65,16 @@ export async function generateMetadata({
   // The description is admin-editable copy, so it is clamped into
   // Bing's accepted length window rather than trusted verbatim.
   const description = normalizeMetaDescription(project.description);
+  const canonical = `${SITE_URL}/projects/${project.slug}`;
   return {
     title: project.title,
     description,
+    alternates: { canonical },
     openGraph: {
       type: 'article',
       title: project.title,
       description,
+      url: canonical,
       ...(project.imageUrl ? { images: [{ url: project.imageUrl }] } : {}),
     },
     twitter: {
@@ -50,7 +91,9 @@ export async function generateMetadata({
  *
  *   - ProjectHero (breadcrumb, slug, title, description, tech stack, links)
  *   - Cover image
- *   - Two-column body: ProjectMarkdown + sticky ProjectToc
+ *   - Two-column body: markdown body + deep case study, with a sticky
+ *     ProjectToc listing both the markdown headings and the case-study
+ *     sections
  *   - More-projects rail of up to 3 siblings
  *
  * `notFound()` (404) when the slug doesn't resolve — so bad URLs don't
@@ -68,9 +111,13 @@ export default async function ProjectSlugPage({
   const all = await listPublishedProjects();
   const more = all.filter((p) => p.slug !== project.slug).slice(0, 3);
 
+  // The deep case study, when this project has one. Projects without a
+  // write-up fall back to the plain markdown body.
+  const detail = getCaseStudyDetail(project.slug);
+
   // JSON-LD Article schema for SEO. Only emit when the project has
   // enough information to be meaningful (title + description).
-  const siteUrl = env.SITE_URL ?? 'http://localhost:3000';
+  const siteUrl = SITE_URL;
   const jsonLd: Record<string, unknown> | null = project.description
     ? {
         '@context': 'https://schema.org',
@@ -89,6 +136,33 @@ export default async function ProjectSlugPage({
       }
     : null;
 
+  // Breadcrumb JSON-LD — tells search engines how the page sits in the
+  // hierarchy: Home → Projects → this case study.
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: siteUrl,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Projects',
+        item: `${siteUrl}/projects`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: project.title,
+        item: `${siteUrl}/projects/${project.slug}`,
+      },
+    ],
+  };
+
   return (
     <article className="flex flex-col gap-12 pt-12 pb-20 sm:pt-16">
       <ProjectHero
@@ -99,6 +173,7 @@ export default async function ProjectSlugPage({
         publishedAt={project.publishedAt}
         repoUrl={project.repoUrl}
         liveUrl={project.liveUrl}
+        readTime={detail?.readTime ?? null}
       />
 
       {/* Cover */}
@@ -157,15 +232,19 @@ export default async function ProjectSlugPage({
       </div>
 
       {/* Two-column body. Body on the left, sticky TOC on the right
-          (only when the body has 2+ h2 headings). */}
+          (only when the body has 2+ headings). */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_14rem]">
         <section
           className="mx-auto w-full max-w-3xl"
           data-testid="project-body"
         >
           <ProjectMarkdown source={project.body} />
+          <CaseStudyDetail detail={detail} />
         </section>
-        <ProjectToc markdown={project.body} />
+        <ProjectToc
+          markdown={project.body}
+          extraItems={detail ? [...CASE_STUDY_SECTIONS] : []}
+        />
       </div>
 
       {/* More projects */}
@@ -194,6 +273,10 @@ export default async function ProjectSlugPage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       ) : null}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
     </article>
   );
 }

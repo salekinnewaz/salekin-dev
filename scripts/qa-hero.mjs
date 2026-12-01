@@ -88,16 +88,15 @@ await p.waitForTimeout(900);
   const ctas = await p.locator('#hero a, #hero button').allTextContents();
   const flat = ctas.map((t) => t.trim());
   record(
-    'All three CTAs are present: Hire Me / QA Services, View Case Studies, Resume Preview',
-    flat.some((t) => /Hire Me \/ QA Services/.test(t)) &&
-      flat.some((t) => /View Case Studies/.test(t)) &&
+    'Both CTAs are present: View Case Studies, Resume Preview',
+    flat.some((t) => /View Case Studies/.test(t)) &&
       flat.some((t) => /Resume Preview/.test(t)),
     flat.filter(Boolean).join(' | '),
   );
 
-  // All three CTAs must share a single row on desktop.
+  // Both CTAs must share a single row on desktop.
   const rows = await p.evaluate(() => {
-    const wanted = ['Hire Me / QA Services', 'View Case Studies', 'Resume Preview'];
+    const wanted = ['View Case Studies', 'Resume Preview'];
     const nodes = [...document.querySelectorAll('#hero a, #hero button')].filter((el) =>
       wanted.some((w) => (el.textContent ?? '').includes(w)),
     );
@@ -134,8 +133,8 @@ await p.waitForTimeout(900);
     };
   });
   record(
-    'The three CTAs sit on a single row on desktop',
-    rows.count === 3 && rows.spread <= 4 && rows.allOverlap,
+    'The two CTAs sit on a single row on desktop',
+    rows.count === 2 && rows.spread <= 4 && rows.allOverlap,
     `count=${rows.count} spread=${rows.spread.toFixed(1)}px`,
   );
   record(
@@ -273,59 +272,6 @@ await p.waitForTimeout(900);
   );
 }
 
-// ── Hero left column — capability tags ────────────────────────────
-//   The four area tags sit between the positioning copy and the CTA
-//   row. Their position matters: a tag above the copy reads as a
-//   heading, and a tag below the buttons reads as a footnote.
-{
-  const tags = await p.locator('#hero .hero-cap-tag').count();
-  record('There are exactly four capability tags', tags === 4, `tags=${tags}`);
-
-  const labels = await p
-    .locator('#hero .hero-cap-tag')
-    .allTextContents();
-  record(
-    'The tags are QA Engineering, Test Automation, Development, Open Source',
-    labels.map((l) => l.trim()).join(',') ===
-      'QA Engineering,Test Automation,Development,Open Source',
-    labels.map((l) => l.trim()).join(','),
-  );
-
-  const tagIcons = await p.locator('#hero .hero-cap-tag-icon svg').count();
-  record(
-    'Every capability tag carries an icon',
-    tagIcons === 4,
-    `icons=${tagIcons}`,
-  );
-
-  // The tags must sit between the description and the CTA row.
-  const order = await p.evaluate(() => {
-    const desc = [...document.querySelectorAll('#hero p')].find((el) =>
-      /Senior Software QA Engineer with development experience/.test(
-        el.textContent ?? '',
-      ),
-    );
-    const tags = document.querySelector('#hero .hero-cap-tags');
-    const ctas = document.querySelector('#hero .hero-cta-row');
-    if (!desc || !tags || !ctas) return null;
-    const d = desc.getBoundingClientRect();
-    const t = tags.getBoundingClientRect();
-    const c = ctas.getBoundingClientRect();
-    return {
-      afterDescription: t.top >= d.bottom - 2,
-      beforeCtas: t.bottom <= c.top + 2,
-      tagsTop: Math.round(t.top),
-      descBottom: Math.round(d.bottom),
-      ctaTop: Math.round(c.top),
-    };
-  });
-  record(
-    'The capability tags sit between the description and the CTA buttons',
-    !!order && order.afterDescription && order.beforeCtas,
-    JSON.stringify(order),
-  );
-}
-
 // ── Hero right column — capability cards ──────────────────────────
 {
   const cards = await p.locator('#hero .hero-cap-card').count();
@@ -335,9 +281,9 @@ await p.waitForTimeout(900);
     .locator('#hero .hero-cap-card .hero-cap-title')
     .allTextContents();
   record(
-    'The four cards are Frontend Development, Test Automation, AI-Driven QA, API & Performance',
+    'The four cards lead with Test Automation, then AI-Driven QA, API & Performance, Developer-Minded QA',
     titles.join(',') ===
-      'Frontend Development,Test Automation,AI-Driven QA,API & Performance',
+      'Test Automation,AI-Driven QA,API & Performance,Developer-Minded QA',
     titles.join(','),
   );
 
@@ -495,11 +441,18 @@ await p.waitForTimeout(900);
 
 // ── Metrics ───────────────────────────────────────────────────────
 {
-  const values = await p.locator('#hero dl dt').allTextContents();
+  const values = (await p.locator('#hero dl dt').allTextContents()).map((v) =>
+    v.trim(),
+  );
+  // The fourth metric is the live npm download count, so its exact
+  // number is not asserted — only its shape. The first three are
+  // fixed figures and are checked exactly.
+  const fixed = values.slice(0, 3);
+  const downloads = values[3] ?? '';
   record(
-    'The metric bar shows 5+, 10+, 100+, 435+',
-    values.map((v) => v.trim()).join(',') === '5+,10+,100+,435+',
-    values.map((v) => v.trim()).join(','),
+    'The metric bar shows 5+, 10+, 100+ and a live download count',
+    fixed.join(',') === '5+,10+,100+' && /^\d[\d,]*\+$/.test(downloads),
+    values.join(','),
   );
 
   // The fourth metric carries the npm download count and links to the
@@ -880,7 +833,7 @@ console.log('\nCONSOLE ERRORS:', errs.length ? errs.join('\n') : 'none');
 // ones guard the band where the CTA row has to reach past the text
 // column into the gutter.
 //
-// At each width the three CTAs must share one row, must not collide
+// At each width the two CTAs must share one row, must not collide
 // with the capability cards, and the page must not overflow.
 {
   const VIEWPORTS = [
@@ -896,11 +849,7 @@ console.log('\nCONSOLE ERRORS:', errs.length ? errs.join('\n') : 'none');
     await vpPage.waitForTimeout(600);
 
     const m = await vpPage.evaluate(() => {
-      const wanted = [
-        'Hire Me / QA Services',
-        'View Case Studies',
-        'Resume Preview',
-      ];
+      const wanted = ['View Case Studies', 'Resume Preview'];
       const nodes = [...document.querySelectorAll('#hero a, #hero button')].filter(
         (el) => wanted.some((w) => (el.textContent ?? '').includes(w)),
       );
@@ -935,8 +884,8 @@ console.log('\nCONSOLE ERRORS:', errs.length ? errs.join('\n') : 'none');
     });
 
     record(
-      `At ${vp.width}×${vp.height} the three CTAs share one row`,
-      m.count === 3 && m.oneRow,
+      `At ${vp.width}×${vp.height} the two CTAs share one row`,
+      m.count === 2 && m.oneRow,
       JSON.stringify(m),
     );
     record(

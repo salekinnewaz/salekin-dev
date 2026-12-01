@@ -9,6 +9,8 @@ type Props = {
   publishedAt: Date | null;
   repoUrl: string | null;
   liveUrl: string | null;
+  /** Estimated reading time in minutes, when a deep write-up exists. */
+  readTime?: number | null;
 };
 
 /**
@@ -27,6 +29,7 @@ export function ProjectHero({
   publishedAt,
   repoUrl,
   liveUrl,
+  readTime = null,
 }: Props) {
   const publishedLabel = publishedAt
     ? new Date(publishedAt).toLocaleDateString('en-US', {
@@ -47,6 +50,12 @@ export function ProjectHero({
             <time dateTime={new Date(publishedAt!).toISOString()}>
               {publishedLabel}
             </time>
+          </>
+        ) : null}
+        {readTime ? (
+          <>
+            <span aria-hidden="true">/</span>
+            <span>{readTime} min read</span>
           </>
         ) : null}
       </div>

@@ -28,7 +28,10 @@ The source for [salekin-dev.vercel.app](https://salekin-dev.vercel.app) — a si
 - 🧪 **Playwright** for E2E + visual regression
 - 🤖 **AI-driven QA** theme — features a live `HeroTerminal` that types through a fixed script
 - ♿ **a11y-first**: skip link, focus rings, reduced-motion respected everywhere
-- 🔍 **SEO**: JSON-LD (`Person` + `WebSite` + `WebPage`), sitemap, robots.txt, OG image
+- 🔍 **SEO**: JSON-LD (`Person` + `WebSite` + `WebPage` + `Article` + `BreadcrumbList`), sitemap, robots.txt, OG image
+- 🚀 **Edge-cached**: ISR (`revalidate = 3600`) on every public route; versioned assets served `immutable`
+- 📱 **Installable PWA**: `app/manifest.ts` + generated 192/512 app icons
+- 📈 **Vercel Analytics + Speed Insights**, with custom events on the high-intent actions
 - 📬 **Contact form** with rate limiting + spam guard, persists to DB
 
 ---
@@ -73,14 +76,9 @@ Requires Node 20+, pnpm 9+. See `.env.example` for required env vars (DB URL, au
 | `pnpm dev` | Next.js dev server |
 | `pnpm build` | Production build |
 | `pnpm test` | Run vitest unit + integration tests |
-| `pnpm test:e2e` | Run Playwright E2E suite (chromium + iPhone 14) |
-| `pnpm test:e2e:headed` | Playwright with a visible browser |
-| `pnpm test:e2e:ui` | Playwright's interactive UI mode |
-| `pnpm test:e2e:report` | Open the last Playwright HTML report |
-| `pnpm test:e2e:allure` | Run Playwright + generate Allure HTML report |
-| `pnpm test:e2e:allure:open` | Open the last Allure HTML report in a browser |
-| `pnpm test:e2e:allure:serve` | Ad-hoc Allure server from current `allure-results/` |
-| `pnpm test:e2e:allure:clean` | `rm -rf allure-results allure-report` |
+| `pnpm qa:gate` | Run the Playwright quality gate (builds, then tests the built site) |
+| `pnpm qa:gate:ui` | Playwright's interactive UI mode |
+| `pnpm qa:gate:report` | Open the last Playwright HTML report |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm lint` | `next lint` |
 | `pnpm db:push` | Push Prisma schema to DB |
@@ -89,17 +87,53 @@ Requires Node 20+, pnpm 9+. See `.env.example` for required env vars (DB URL, au
 
 ---
 
-## 📊 E2E test report
+## 🛡️ Quality Gate
 
-Every CI run publishes a full **Allure HTML report** to GitHub Pages: **[salekinnewaz.github.io/salekin-dev](https://salekinnewaz.github.io/salekin-dev/)**.
+The portfolio tests itself. `tests/portfolio.spec.ts` is a Playwright suite that drives the
+**production build** — not a dev server — and asserts the things a reviewer would check:
 
-The report groups 56 cases by Epic → Feature:
+| Area | What it asserts |
+|---|---|
+| **Public routes** | All 12 routes return 200 and render their exact `h1` |
+| **Runtime health** | Zero console errors and zero failed requests on every route |
+| **Links & images** | Every internal link resolves to 200; no broken image; every image has `alt` text; hash links point at elements that exist |
+| **Contact form** | Empty submission is blocked, a malformed email is rejected with a specific message, and a valid submission reaches the confirmation state |
+| **Accessibility** | Landmarks present, exactly one `h1` per page, a title and `lang` on every page, and the skip-link is reachable and functional by keyboard |
+| **Quality badge** | The footer's Quality Gate badge points at this workflow |
+| **Caching** | The homepage is edge-cached (not `no-store`); `/profile-image` is a cacheable `200` with `immutable`, not a redirect |
+| **PWA** | The manifest is valid JSON with the install metadata, and every icon it declares resolves at the exact pixel size it claims |
+| **CSP** | The Vercel analytics and speed-insights scripts load with zero Content-Security-Policy violations |
 
-- **Public site** — Smoke, Home / Hero, Home / Sections, About, Projects, Project detail, Contact form, CV download, Header nav (+ mobile), 404, Terminal easter egg
-- **Accessibility** — Theme toggle, axe-core scan, Responsive, Skip link
-- **Admin** — Auth
+The suite runs in CI via [`.github/workflows/qa-gate.yml`](./.github/workflows/qa-gate.yml),
+and the run is reported by **[`playwright-summary-reporter`](https://github.com/salekinnewaz/playwright-summary-reporter)**
+— the author's own package — which writes straight into the GitHub Actions Job Summary.
 
-Each test carries its duration, history (pass/fail trend across runs), and — on failure — embedded screenshot + video + trace. To regenerate locally: `pnpm test:e2e:allure`.
+The footer carries a live badge showing the latest run's result. It reads the GitHub Actions
+API server-side, cached hourly, and degrades to a neutral "status unknown" rather than
+claiming a pass it cannot verify.
+
+```bash
+pnpm build && pnpm qa:gate
+```
+
+---
+
+## 📈 Analytics
+
+[Vercel Web Analytics](https://vercel.com/docs/analytics) and [Speed Insights](https://vercel.com/docs/speed-insights) are mounted in the root layout. Both inject a **first-party** script (`/_vercel/insights/script.js`, `/_vercel/speed-insights/script.js`), so the site's Content-Security-Policy already permits them under `script-src 'self'` / `connect-src 'self'` — no policy loosening required.
+
+Custom events are tracked on the high-intent actions, defined in `lib/analytics/events.ts`:
+
+| Event | Fires when | Properties |
+|---|---|---|
+| `calendly_click` | A visitor clicks through to the discovery-call scheduler | `source` (`services` \| `contact`) |
+| `resume_open` | A visitor opens the resume preview modal | `source` (`hero` \| `footer`) |
+| `contact_submit` | A contact form submission **succeeds** | `service` |
+| `case_study_open` | A visitor opens a case study | `slug`, `source` (`work_section` \| `project_card`) |
+
+`contact_submit` fires only after the server accepts the enquiry — a blocked or failed send is not a conversion.
+
+Both the event names and the wiring are covered by tests (`lib/analytics/events.test.ts`, `components/site/AnalyticsEvents.test.tsx`), and the quality gate proves the scripts load under the CSP with zero violations.
 
 ---
 
@@ -107,7 +141,7 @@ Each test carries its duration, history (pass/fail trend across runs), and — o
 
 Deployed to **Vercel** at [salekin-dev.vercel.app](https://salekin-dev.vercel.app). See [`DEPLOY.md`](./DEPLOY.md) for the full deployment architecture (Turso OIDC, Vercel env vars, marketplace integration, etc).
 
-`git push origin main` **is** wired to auto-deploy — the GitHub Actions workflow runs the E2E suite, and if all 56 tests pass, deploys to Vercel production via the `vercel` CLI (the GitHub App isn't installed because the Vercel project was created via CLI, so the CLI path is used instead). PRs run tests only, no deploy.
+`git push origin main` **is** wired to auto-deploy — two GitHub Actions workflows run in parallel: `ci.yml` typechecks, unit-tests and builds, then deploys to Vercel production via the `vercel` CLI (the GitHub App isn't installed because the Vercel project was created via CLI, so the CLI path is used instead); `qa-gate.yml` runs the Playwright quality gate against the production build. PRs run both, no deploy.
 
 ---
 
@@ -115,36 +149,28 @@ Deployed to **Vercel** at [salekin-dev.vercel.app](https://salekin-dev.vercel.ap
 
 ```
 app/                     # Next.js App Router pages
-  page.tsx               # Home (hero + sections)
+  page.tsx               # Home (hero + sections) — ISR, revalidate 3600
   about/                 # About page
   projects/[slug]/       # Project case studies (markdown)
+  blog/                  # Blog index + posts
   contact/               # Contact form
   admin/                 # Admin panel (auth-gated)
   api/                   # Route handlers
+  manifest.ts            # PWA web app manifest
+  icon.tsx               # Generated 192/512 app icons
+  profile-image/         # Admin-managed portrait, served immutable
 components/site/         # Hero, sections, cards
 lib/                     # DB, queries, auth, utils
+  analytics/events.ts    # Custom Vercel Analytics events
 prisma/                  # Schema + migrations
 public/                  # Static assets
 scripts/                 # Deploy + maintenance scripts
-tests/                   # Vitest setup + helpers
-tests/e2e/               # Playwright specs (15 files, ~56 cases)
-  00-smoke.spec.ts       # Every public route returns 200 + body
-  01-home-hero.spec.ts   # Hero, focus chips, orbit, terminal, availability badge
-  02-home-sections.spec.ts
-  03-about.spec.ts
-  04-projects.spec.ts
-  05-project-detail.spec.ts
-  06-contact-form.spec.ts # RHF + zod + honeypot + success
-  07-cv-download.spec.ts
-  08-theme-toggle.spec.ts
-  09-header-nav.spec.ts          # Desktop
-  09-header-nav.mobile.spec.ts   # iPhone (mobile project)
-  10-admin-auth.spec.ts
-  11-404.spec.ts
-  12-a11y.spec.ts                # axe-core scan
-  13-responsive.spec.ts
-  14-skip-link.spec.ts
-  15-terminal-easter-egg.spec.ts
+tests/                   # Vitest setup + helpers, plus the Playwright gate
+  setup.ts               # Vitest global setup (test DB push + seed)
+  dom-setup.ts          # jest-dom matchers for Vitest
+  helpers/db.ts         # Prisma client bound to the test database
+  portfolio.spec.ts      # Playwright quality gate — routes, links, a11y, forms, caching
+playwright.config.ts     # Playwright config — builds, serves and reports
 ```
 
 ---

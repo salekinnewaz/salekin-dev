@@ -1,8 +1,8 @@
 import type { MetadataRoute } from 'next';
-import { env } from '@/lib/env';
+import { SITE_URL } from '@/src/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
-  const base = env.SITE_URL ?? 'http://localhost:3000';
+  const base = SITE_URL;
   return {
     rules: [
       {

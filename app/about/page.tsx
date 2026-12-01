@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSiteSettings } from '@/lib/queries/site';
-import { env } from '@/lib/env';
+import { SITE_URL } from '@/src/lib/site';
 
 /**
  * About — standalone page. Strongest possible surface for the
@@ -15,7 +15,7 @@ import { env } from '@/lib/env';
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { identity } = await getSiteSettings();
-  const siteUrl = env.SITE_URL ?? 'https://salekin-dev.vercel.app';
+  const siteUrl = SITE_URL;
   return {
     title: `About ${identity.siteTitle} — Senior Software QA Engineer`,
     description: `Learn about ${identity.siteTitle} — ISTQB® Certified Senior Software QA Engineer at Brain Station 23, specializing in Playwright automation and AI-driven QA.`,
@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutPage() {
   const { identity } = await getSiteSettings();
-  const siteUrl = env.SITE_URL ?? 'https://salekin-dev.vercel.app';
+  const siteUrl = SITE_URL;
 
   // Build the bio paragraph list. Lead with a "Hi, I'm …" sentence so
   // the name appears in the first sentence of the body — search engines

@@ -5,14 +5,12 @@ import { ResumeModal } from './ResumeModal';
 import {
   HeroIcon,
   MetricIconGlyph,
-  CapabilityTagGlyph,
   GitHubGlyph,
 } from './HeroIcons';
 import { StackTechIcon } from './StackIcons';
-import { CREDIBILITY_METRICS } from '@/src/data/experience';
+import { credibilityMetrics } from '@/src/data/experience';
 import {
   HERO_CAPABILITY_CARDS,
-  HERO_CAPABILITY_TAGS,
   HERO_CORE_STACK,
   HERO_PIPELINE,
 } from '@/src/data/hero';
@@ -24,7 +22,7 @@ import { DEFAULT_PROFILE_IMAGE, type ProfileImageMode } from '@/lib/constants';
  * Two-column composition:
  *
  *   Left (6 cols) — certification badge, display H1, role label,
- *                   positioning copy, three CTAs in a single row and the
+ *                   positioning copy, two CTAs in a single row and the
  *                   owner status line.
  *   Right (6 cols) — the portrait stage: a large portrait standing on
  *                   a tilted emerald frame, a vertical stack of four
@@ -78,6 +76,12 @@ type HeroProps = {
    * rather than hard-coded — see the `available_for_work` setting.
    */
   availableForWork?: boolean;
+  /**
+   * The live npm download count for the published reporter package.
+   *
+   * When omitted, the metric falls back to the last known good total.
+   */
+  npmDownloads?: number | null;
 };
 
 export function Hero({
@@ -86,6 +90,7 @@ export function Hero({
   location = 'Dhaka, Bangladesh',
   profileImage,
   availableForWork = false,
+  npmDownloads = null,
 }: HeroProps) {
   const [showResume, setShowResume] = useState(false);
 
@@ -193,55 +198,30 @@ export function Hero({
           </p>
 
           {/*
-            The capability tags — the short row of pills naming the
-            practice areas, sitting between the positioning copy and
-            the CTAs. They are deliberately *areas* (QA Engineering,
-            Test Automation, Development, Open Source), while the four
-            cards on the right of the stage name the *tools* used in
-            each of them. The two sets therefore say different things
-            rather than repeating each other.
-          */}
-          <ul className="hero-cap-tags flex flex-wrap items-center gap-2">
-            {HERO_CAPABILITY_TAGS.map((tag) => (
-              <li key={tag.id} className="hero-cap-tag">
-                <span className="hero-cap-tag-icon">
-                  <CapabilityTagGlyph name={tag.icon} />
-                </span>
-                {tag.label}
-              </li>
-            ))}
-          </ul>
+            CTAs — two, not three.
 
-          {/*
-            CTAs — all three in a single row on desktop.
+            The row was previously three buttons, and the third
+            ("Hire Me / QA Services") duplicated the Services section
+            further down the page. Cutting it leaves the two actions a
+            visitor actually needs above the fold: see the proof
+            (case studies) or see the person (resume). "Book QA Audit"
+            remains reachable from the navbar and the contact section.
 
             The row is `flex-nowrap` and each button is `shrink-0` with
-            `whitespace-nowrap`, so the three always sit side by side on
-            a desktop viewport rather than the last one wrapping onto a
-            second line. Below `lg` the row switches to wrapping, so
-            the buttons stack on narrow screens.
-
-            The buttons keep their full size — the row is given room
-            rather than the buttons being shrunk, because a truncated
-            "Resume Preview" reads worse than a slightly larger gap.
+            `whitespace-nowrap`, so the two always sit side by side on
+            a desktop viewport. Below `lg` the row switches to wrapping,
+            so the buttons stack on narrow screens.
           */}
-          <div className="hero-cta-row flex flex-wrap items-center gap-2 pt-1 lg:flex-nowrap lg:gap-1.5">
-            <a
-              href="#services"
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-accent-2)] px-3.5 py-2.5 text-[0.85rem] font-semibold text-white shadow-[0_10px_30px_-12px_var(--color-accent)] transition-[filter,transform] hover:brightness-110 active:translate-y-px"
-            >
-              Hire Me / QA Services <span aria-hidden="true">→</span>
-            </a>
+          <div className="hero-cta-row flex flex-wrap items-center gap-2 pt-1 lg:flex-nowrap lg:gap-2">
             <a
               href="#work"
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--color-border-strong)] px-3.5 py-2.5 text-[0.85rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-accent-2)] px-4 py-2.5 text-[0.85rem] font-semibold text-white shadow-[0_10px_30px_-12px_var(--color-accent)] transition-[filter,transform] hover:brightness-110 active:translate-y-px"
             >
-              View Case Studies
+              View Case Studies <span aria-hidden="true">→</span>
             </a>
             <button
               type="button"
-              onClick={() => setShowResume(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--color-border)] px-3.5 py-2.5 text-[0.85rem] font-medium text-[var(--color-fg-2)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                onClick={() => setShowResume(true)}
             >
               <span aria-hidden="true">▤</span>
               Resume Preview
@@ -431,7 +411,7 @@ export function Hero({
       <div className="hero-metrics mt-10">
         <div className="hero-metrics-panel overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]">
           <dl className="grid grid-cols-2 divide-x divide-y divide-[var(--color-border)] sm:grid-cols-4 sm:divide-y-0">
-            {CREDIBILITY_METRICS.map((metric) => (
+            {credibilityMetrics(new Date(), npmDownloads).map((metric) => (
               <div
                 key={metric.label}
                 className="hero-metric flex items-start gap-3.5 px-4 py-5 sm:px-5"

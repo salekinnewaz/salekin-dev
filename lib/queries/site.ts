@@ -197,12 +197,12 @@ const DEFAULTS = {
   // Honest defaults from the CV / seed data. The home page does
   // not currently render these counters — they exist only so the
   // admin form can save values without re-asserting a 0 default.
-  //   - years_coding: 4 (first role started Jan 2022, current year 2026)
+  //   - years_coding: 5 (first role started Nov 2021, current year 2026)
   //   - sites_shipped: 0 — the prior "24 portfolio sites" claim is
   //     not in the verified career path and is intentionally not
   //     asserted here.
   //   - roles_held: 5 (4 Brain Station 23 + 1 SEBPO)
-  stat_years_coding: '4',
+  stat_years_coding: '5',
   stat_sites_shipped: '0',
   stat_roles_held: '5',
   // Empty = use the shipped default portrait at /images/profile.jpg.

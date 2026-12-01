@@ -360,15 +360,25 @@ await page.waitForTimeout(300);
   );
   const required = [
     'mailto:salekinnewaz0@gmail.com',
-    'tel:+88016408369595',
     'https://www.linkedin.com/in/md-salekin-newaz',
-    'https://github.com/salekin-newaz',
+    'https://github.com/salekinnewaz',
+    'https://calendly.com/salekinnewaz0/30min',
   ];
   const missing = required.filter((r) => !links.includes(r));
   record(
-    'Verified email, phone, LinkedIn and GitHub links are preserved',
+    'Verified email, LinkedIn, GitHub and Calendly links are preserved',
     missing.length === 0,
     missing.length ? `missing ${missing.join(', ')}` : 'all present',
+  );
+
+  // The phone number must not be published anywhere on the page.
+  const phoneLeak = links.some(
+    (l) => l.startsWith('tel:') || l.replace(/\D/g, '').includes('88016408369595'),
+  );
+  record(
+    'No plaintext phone number is published',
+    !phoneLeak,
+    phoneLeak ? 'a tel: link is present' : 'none found',
   );
 }
 

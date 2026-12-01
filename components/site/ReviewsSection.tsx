@@ -46,8 +46,14 @@ function ReviewCard({ review }: { review: Review }) {
             {review.role} · {review.company}
           </span>
         </span>
-        <span className="shrink-0 font-mono text-[0.6rem] text-[var(--color-muted)]">
-          {review.date.replace(', 2025', '').replace(', 2023', '')}
+        {/*
+          The date is shown in full, including the year. An endorsement
+          without a year is unauditable — the reader cannot tell whether
+          it was written last week or a decade ago, which is exactly the
+          question a credibility claim invites.
+        */}
+        <span className="shrink-0 whitespace-nowrap font-mono text-[0.6rem] text-[var(--color-muted)]">
+          {review.date}
         </span>
       </footer>
     </SpotlightCard>

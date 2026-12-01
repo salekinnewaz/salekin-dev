@@ -6,6 +6,7 @@ import { SpotlightCard } from './SpotlightCard';
 import { CopyButton } from './CopyButton';
 import { CONTACT_SERVICE_PILLS, SERVICE_PILL_LABELS } from '@/src/data/services';
 import { useSelectedService } from '@/lib/site/service-selection';
+import { DISCOVERY_CALL_URL } from '@/lib/constants';
 
 /**
  * ContactSection — module 06.
@@ -13,8 +14,12 @@ import { useSelectedService } from '@/lib/site/service-selection';
  * A two-column consultation frame:
  *
  *   Left (5 cols)  — headline, a live Dhaka (UTC+6) clock, the 24h SLA
- *                    note, copyable Email / Phone cards and the social
- *                    buttons.
+ *                    note, a copyable Email card and the social buttons.
+ *                    The phone number is deliberately NOT published here:
+ *                    a plaintext number on a public page is a scraper
+ *                    target. It is shared on request instead.
+ *                    The clock's first paint is server-computed (see
+ *                    `initialNow`), so there is no placeholder flash.
  *   Right (7 cols) — the consulting form. Its Service Selector Pills are
  *                    driven by the shared selection channel, so clicking
  *                    "Request This Service →" in the Services section
@@ -27,10 +32,8 @@ import { useSelectedService } from '@/lib/site/service-selection';
  */
 
 const EMAIL = 'salekinnewaz0@gmail.com';
-const PHONE = '+880 1640-8369595';
-const PHONE_HREF = 'tel:+88016408369595';
 const LINKEDIN = 'https://www.linkedin.com/in/md-salekin-newaz';
-const GITHUB = 'https://github.com/salekin-newaz';
+const GITHUB = 'https://github.com/salekinnewaz';
 const NPM = 'https://www.npmjs.com/package/playwright-summary-reporter';
 
 /** Format the current instant in Asia/Dhaka (UTC+6). */
@@ -109,16 +112,31 @@ async function submitEnquiry(payload: FormState): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 700));
 }
 
-export function ContactSection() {
+export function ContactSection({ initialNow }: { initialNow?: string }) {
   const [selectedService, setSelectedService] = useSelectedService();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
-  const [now, setNow] = useState<Date | null>(null);
 
-  // Live Dhaka clock. Starts on mount so the server-rendered markup and
-  // the first client render agree (no hydration mismatch).
+  // The live Dhaka clock.
+  //
+  // The server passes the render time in as `initialNow`, so the very
+  // first paint already shows a real clock rather than a placeholder.
+  // The client then takes over and ticks every second.
+  //
+  // `useState` is seeded with the server value so the server markup and
+  // the first client render agree. The sub-second gap between the two
+  // is absorbed by `suppressHydrationWarning` on the time element —
+  // the visible clock is correct either way.
+  const [now, setNow] = useState<Date | null>(() => {
+    if (!initialNow) return null;
+    const parsed = new Date(initialNow);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  });
+
   useEffect(() => {
+    // Adopt the browser's clock on mount so a page left open for a
+    // while does not drift away from the real time.
     setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
@@ -245,6 +263,7 @@ export function ContactSection() {
                 <p
                   className="mt-1.5 font-mono text-lg font-bold leading-none text-[var(--color-fg)]"
                   aria-live="off"
+                  suppressHydrationWarning
                 >
                   {clock ? clock.time : '--:--:-- --'}
                 </p>
@@ -263,7 +282,7 @@ export function ContactSection() {
                 Replies within 24 hours — Mon–Sat, 09:00–21:00 BST.
               </p>
 
-              {/* Copyable email + phone */}
+              {/* Copyable email */}
               <div className="mt-4 flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-2)] px-3.5 py-2.5">
                   <a
@@ -280,25 +299,22 @@ export function ContactSection() {
                     Copy
                   </CopyButton>
                 </div>
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-2)] px-3.5 py-2.5">
-                  <a
-                    href={PHONE_HREF}
-                    className="inline-flex min-h-8 min-w-0 items-center truncate font-mono text-[0.8rem] text-[var(--color-fg)] hover:text-[var(--color-accent)]"
-                  >
-                    {PHONE}
-                  </a>
-                  <CopyButton
-                    value={PHONE}
-                    variant="compact"
-                    toastMessage="Phone number copied"
-                  >
-                    Copy
-                  </CopyButton>
-                </div>
+                <p className="px-0.5 text-[0.74rem] leading-relaxed text-[var(--color-muted)]">
+                  Phone / WhatsApp available upon request.
+                </p>
               </div>
 
               {/* Social */}
               <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href={DISCOVERY_CALL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                >
+                  Book a 30-min Discovery Call{' '}
+                  <span aria-hidden="true">↗</span>
+                </a>
                 <a
                   href={LINKEDIN}
                   target="_blank"

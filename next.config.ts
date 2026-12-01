@@ -12,6 +12,18 @@ const securityHeaders = [
   // (HMR + sourceURL trickery); without 'unsafe-eval' the entire client
   // bundle fails to bootstrap, which manifests as a totally non-functional
   // page (no theme, no nav highlights, no clicks do anything).
+  //
+  // Vercel Web Analytics and Speed Insights are covered by the 'self'
+  // sources already present here — both inject a first-party script at
+  // `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js`,
+  // and beacon to `/_vercel/insights/event`. Those are same-origin
+  // paths, so `script-src 'self'`, `connect-src 'self'` and
+  // `img-src 'self'` permit them without loosening the policy.
+  //
+  // Verified in a real browser (see the "Performance and caching"
+  // section of tests/portfolio.spec.ts): both scripts load with zero
+  // CSP violations. If you tighten these directives, re-run that check
+  // — the scripts will fail silently rather than throw.
   {
     key: 'Content-Security-Policy',
     value: [
@@ -35,6 +47,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Next infers the workspace root by looking for a lockfile, and it
+  // finds one in the home directory as well as in this project. That
+  // makes it guess wrong and print a warning on every build. Pinning
+  // the root removes the ambiguity — the trace files then cover this
+  // project only.
+  outputFileTracingRoot: __dirname,
   // Next.js caps a Server Action request body at 1 MB by default. The
   // admin panel's portrait upload accepts up to 3 MB (see
   // MAX_IMAGE_BYTES in lib/actions/profile-image.ts), so without this
@@ -64,6 +82,30 @@ const nextConfig: NextConfig = {
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=31536000; includeSubDomains',
+          },
+        ],
+      },
+      {
+        // The shipped default portrait. It only changes when the file is
+        // replaced in a deploy, so it is safe to cache for a year — the
+        // same reasoning as the versioned `/profile-image?v=<hash>` route,
+        // which serves these exact bytes for the default-portrait case.
+        source: '/images/profile-cutout.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        // The CV PDF. The filename is immutable and the file only changes
+        // on redeploy, so a long-lived cache entry is correct.
+        source: '/Md_Salekin_Newaz.pdf',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
           },
         ],
       },

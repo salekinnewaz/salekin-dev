@@ -27,8 +27,10 @@ type SeedProject = {
 // Three case studies.
 //
 // 1. RS Sjoliv — the only project named in the brief. A real
-//    rideshare project delivered during the Associate Software QA
+//    web-based member portal delivered for Redningsselskapet (the
+//    Norwegian Sea Rescue Society) during the Associate Software QA
 //    Engineer role at Brain Station 23 (May 2022 – Dec 2023).
+//    Confirmed by the client's own endorsement.
 //
 // 2. Norway release programme — confirmed in the brief as 3
 //    production releases for a Norway-based client during the
@@ -44,11 +46,11 @@ type SeedProject = {
 const projects: SeedProject[] = [
   {
     slug: 'rs-sjoliv',
-    title: 'RS Sjoliv — Rideshare Platform',
+    title: 'RS Sjoliv — Member Portal QA',
     description:
-      'End-to-end QA for a rideshare platform: web + mobile, requirement analysis through to release. Tech: Postman, Swagger, k6, JMeter, Azure DevOps, Selenium.',
+      'End-to-end QA for the Norwegian Sea Rescue Society’s web-based member portal: requirement analysis through to release. Tech: Postman, Swagger, k6, JMeter, Azure DevOps, Selenium.',
     body:
-      '## Overview\n\nRS Sjoliv is a rideshare platform delivered as a Brain Station 23 client engagement. QA ownership ran from requirement analysis through production release.\n\n## What I owned\n\n- Web and mobile testing across the full product surface\n- Requirement analysis, test planning, and test data preparation\n- API testing, load testing, regression and sanity testing\n- Bug reporting and backlog grooming\n- Sprint planning, sprint review, and retrospective participation\n\n## Tech\n\nPostman · Swagger · k6 · JMeter · Azure DevOps · Selenium.\n',
+      '## Overview\n\nRS Sjoliv is the web-based member portal delivered for Redningsselskapet (the Norwegian Sea Rescue Society) as a Brain Station 23 client engagement. QA ownership ran from requirement analysis through production release.\n\n## What I owned\n\n- End-to-end testing of the member portal across membership and authentication flows\n- Requirement analysis, test planning, and test data preparation\n- API testing, load testing, regression and sanity testing\n- Bug reporting and backlog grooming\n- Sprint planning, sprint review, and retrospective participation\n\n## Tech\n\nPostman · Swagger · k6 · JMeter · Azure DevOps · Selenium.\n',
     imageUrl: null,
     repoUrl: null,
     liveUrl: null,
@@ -140,9 +142,9 @@ const experiences: SeedExperience[] = [
     startDate: new Date('2022-05-01T00:00:00Z'),
     endDate: new Date('2023-12-31T00:00:00Z'),
     description:
-      'Project: RS Sjoliv (rideshare platform). Full-cycle QA from requirement analysis through release.',
+      'Project: RS Sjoliv — the Redningsselskapet (Norwegian Sea Rescue Society) member portal. Full-cycle QA from requirement analysis through release.',
     bullets: [
-      'Web and mobile testing',
+      'Member portal web application testing, including membership and authentication flows',
       'Requirement analysis, test planning, test case design',
       'API testing, load testing, regression, sanity',
       'Selenium automation, Azure DevOps',
@@ -226,11 +228,14 @@ const settings: { key: string; value: string }[] = [
   },
   // Contact (per brief §1)
   { key: 'contact_email', value: 'salekinnewaz0@gmail.com' },
-  { key: 'contact_phone', value: '+88016408369595' },
+  // The phone number is intentionally empty. It is stored in the admin
+  // panel for the owner's reference but is never published on a public
+  // page — a plaintext number in public HTML is a scraper target.
+  { key: 'contact_phone', value: '' },
   { key: 'contact_location', value: 'Dhaka, Bangladesh' },
   { key: 'cv_url', value: '/Md_Salekin_Newaz.pdf' },
   // Socials (per brief §1)
-  { key: 'social_github', value: 'https://github.com/salekin-newaz' },
+  { key: 'social_github', value: 'https://github.com/salekinnewaz' },
   { key: 'social_linkedin', value: 'https://www.linkedin.com/in/md-salekin-newaz' },
   { key: 'social_facebook', value: '' }, // not in brief
   { key: 'social_x', value: '' }, // not in brief
@@ -261,11 +266,11 @@ const settings: { key: string; value: string }[] = [
   // Stats. The home page does not currently render these counters,
   // but the admin form still saves them. The values here are
   // consistent with the verified career timeline:
-  //   - years_coding: 4 (first role started Jan 2022, current year 2026)
+  //   - years_coding: 5 (first role started Nov 2021, current year 2026)
   //   - sites_shipped: 0 — the prior "24 portfolio sites" claim is
   //     not in the new brief and is intentionally not asserted here.
   //   - roles_held: 5 (4 Brain Station 23 + 1 SEBPO)
-  { key: 'stat_years_coding', value: '4' },
+  { key: 'stat_years_coding', value: '5' },
   { key: 'stat_sites_shipped', value: '0' },
   { key: 'stat_roles_held', value: '5' },
 ];

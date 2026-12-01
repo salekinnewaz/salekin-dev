@@ -3,10 +3,11 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Hero } from './Hero';
 import {
-  HERO_CAPABILITY_TAGS,
   HERO_CAPABILITY_CARDS,
   HERO_CORE_STACK,
 } from '@/src/data/hero';
+import { yearsOfExperienceLabel } from '@/src/data/experience';
+import { FALLBACK_NPM_DOWNLOADS } from '@/lib/npm/github-stats';
 
 /**
  * The Hero's structural contract.
@@ -19,11 +20,13 @@ import {
  */
 
 describe('Hero', () => {
-  it('shows the three CTAs', () => {
+  it('shows exactly two CTAs', () => {
     render(<Hero />);
-    expect(screen.getByRole('link', { name: /Hire Me/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /View Case Studies/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Resume Preview/i })).toBeTruthy();
+    // The third CTA duplicated the Services section further down the
+    // page, so it was cut.
+    expect(screen.queryByRole('link', { name: /Hire Me/i })).toBeNull();
   });
 
   it('hides the availability badge by default', () => {
@@ -45,27 +48,22 @@ describe('Hero', () => {
     expect(badge()).toMatch(/ISTQB® Certified/);
   });
 
-  it('renders all four capability tags', () => {
+  it('renders no capability tag row', () => {
+    // The row of four small badges duplicated the capability cards
+    // sitting right next to them, so it was removed.
     const { container } = render(<Hero />);
-    const tags = [...container.querySelectorAll('.hero-cap-tag')].map(
-      (t) => t.textContent?.trim(),
-    );
-    expect(tags).toEqual([
-      'QA Engineering',
-      'Test Automation',
-      'Development',
-      'Open Source',
-    ]);
-    expect(HERO_CAPABILITY_TAGS.map((t) => t.label)).toEqual(tags);
+    expect(container.querySelectorAll('.hero-cap-tag')).toHaveLength(0);
   });
 
-  it('renders all four capability cards', () => {
+  it('renders all four capability cards, QA leadership first', () => {
     const { container } = render(<Hero />);
     expect(container.querySelectorAll('.hero-cap-card')).toHaveLength(4);
     const titles = [...container.querySelectorAll('.hero-cap-title')].map(
       (t) => t.textContent?.trim(),
     );
     expect(titles).toEqual(HERO_CAPABILITY_CARDS.map((c) => c.title));
+    // Test automation leads — it is the core offer.
+    expect(titles[0]).toBe('Test Automation');
   });
 
   it('renders all eight Core Stack badges in the required order', () => {
@@ -81,7 +79,24 @@ describe('Hero', () => {
     const values = [...container.querySelectorAll('dt')].map(
       (dt) => dt.textContent?.trim(),
     );
-    expect(values).toEqual(['5+', '10+', '100+', '435+']);
+    // The first metric is derived from CAREER_START, so it is asserted
+    // against the same source of truth rather than a hardcoded string.
+    // The fourth is the npm download count, which falls back to the
+    // last known good total when no live figure is supplied.
+    expect(values).toEqual([
+      yearsOfExperienceLabel(),
+      '10+',
+      '100+',
+      `${FALLBACK_NPM_DOWNLOADS.toLocaleString('en-US')}+`,
+    ]);
+  });
+
+  it('shows the live npm download count when one is supplied', () => {
+    const { container } = render(<Hero npmDownloads={1234} />);
+    const values = [...container.querySelectorAll('dt')].map(
+      (dt) => dt.textContent?.trim(),
+    );
+    expect(values[3]).toBe('1,234+');
   });
 
   it('links the npm metric to the published package', () => {
