@@ -30,6 +30,7 @@
     "qa:gate:ui": "playwright test --config playwright.config.ts --ui",
     "qa:gate:report": "playwright show-report",
     "ping:indexnow": "node scripts/ping-indexnow.mjs",
+    "publish:devto": "node scripts/publish-devto.mjs",
     "verify:seo": "node scripts/verify-seo.mjs"
   },
   "prisma": {
