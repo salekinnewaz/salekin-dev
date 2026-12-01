@@ -22,6 +22,8 @@ export default defineConfig({
       'app/**/*.test.tsx',
       'components/**/*.test.ts',
       'components/**/*.test.tsx',
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
       'tests/**/*.test.ts',
     ],
     // E2E specs live in tests/e2e/ and are picked up by Playwright

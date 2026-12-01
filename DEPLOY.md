@@ -76,11 +76,18 @@ The production env vars are all set:
 - `TURSO_DATABASE_URL` — set by the Vercel ↔ Turso integration, encrypted
 - `TURSO_AUTH_TOKEN` — same
 - `DATABASE_URL` — `file:./dev.db` (build-time only, for `prisma generate`)
-- `SITE_URL` — `https://salekin.dev`
+- `SITE_URL` — `https://salekin-dev.vercel.app` (secret)
+- `NEXT_PUBLIC_SITE_URL` — `https://salekin-dev.vercel.app` (public; takes
+  precedence over `SITE_URL` in `src/lib/site.ts`)
 - `ADMIN_PASSWORD` — generated, see `.env.admin.production` locally
 - `ADMIN_SESSION_SECRET` — generated, see `.env.admin.production` locally
 
-**Custom domain**: Settings → Domains → add `salekin.dev` → set the DNS records Vercel shows at your registrar.
+**Canonical URL**: both vars point at the Vercel subdomain, because that is
+the only host that currently resolves. `salekin.dev` has no DNS record yet —
+pointing the canonical tags at it would tell search engines the site lives at
+a dead address.
+
+**Custom domain**: Settings → Domains → add `salekin.dev` → set the DNS records Vercel shows at your registrar. Once it resolves, change `NEXT_PUBLIC_SITE_URL` and `SITE_URL` to `https://salekin.dev` and redeploy — no code change is needed, every consumer reads `SITE_URL`.
 
 ## Continuous deployment
 
@@ -117,7 +124,8 @@ Then open `/admin/login` in a browser, sign in, hit "export data", eyeball the J
 
 - **Cold-start latency** — first request after idle is ~300ms-1s on the Vercel free tier. Acceptable for a personal site.
 - **`/admin/export` auth** — the route gates on `ADMIN_PASSWORD`. If unset, the gate is off. In production: **always** set `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` to non-trivial values.
-- **Forgotten `SITE_URL`** — OpenGraph and canonical URLs fall back to `http://localhost:3000`. Set `SITE_URL=https://salekin.dev` before going live or social previews will look broken.
+- **Forgotten `SITE_URL`** — OpenGraph and canonical URLs fall back to `http://localhost:3000`. Set both `NEXT_PUBLIC_SITE_URL` and `SITE_URL` to the host that actually resolves (`https://salekin-dev.vercel.app` today) or social previews will look broken.
+- **Canonical pointing at a dead host** — `salekin.dev` has no DNS record yet. If `SITE_URL` names it, every canonical tag, OpenGraph URL and JSON-LD `@id` points at an address that does not resolve, and search engines index that. Keep both vars on the Vercel subdomain until the domain is live.
 - **CV file** — `public/Md_Salekin_Newaz.pdf` is already in the repo and gets served at the `cv_url` setting. The seed points at `/Md_Salekin_Newaz.pdf` which Next serves from `public/`.
 - **OIDC token expiry** — Vercel mints short-lived OIDC tokens for the Turso integration; Vercel rotates them automatically. If requests suddenly 401, run `vercel env pull` again and confirm the token format; then check the integration in the Vercel dashboard for any deauth state.
 
