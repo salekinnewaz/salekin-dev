@@ -48,7 +48,7 @@ const projects: SeedProject[] = [
     slug: 'rs-sjoliv',
     title: 'RS Sjoliv — Member Portal QA',
     description:
-      'End-to-end QA for the Norwegian Sea Rescue Society’s web-based member portal: requirement analysis through to release. Tech: Postman, Swagger, k6, JMeter, Azure DevOps, Selenium.',
+      'End-to-end QA for RS Sjoliv, the web-based member portal delivered for Redningsselskapet (the Norwegian Sea Rescue Society) — from requirement analysis to production release.',
     body:
       '## Overview\n\nRS Sjoliv is the web-based member portal delivered for Redningsselskapet (the Norwegian Sea Rescue Society) as a Brain Station 23 client engagement. QA ownership ran from requirement analysis through production release.\n\n## What I owned\n\n- End-to-end testing of the member portal across membership and authentication flows\n- Requirement analysis, test planning, and test data preparation\n- API testing, load testing, regression and sanity testing\n- Bug reporting and backlog grooming\n- Sprint planning, sprint review, and retrospective participation\n\n## Tech\n\nPostman · Swagger · k6 · JMeter · Azure DevOps · Selenium.\n',
     imageUrl: null,
@@ -78,7 +78,7 @@ const projects: SeedProject[] = [
     slug: 'client-international',
     title: 'Multi-Industry International QA — 4+ concurrent projects',
     description:
-      'Senior QA across 4+ concurrent international projects spanning logistics, oil & gas, IoT, e-commerce, and rideshare engagements.',
+      'Senior QA across 4+ concurrent international projects spanning logistics, oil and gas, IoT, e-commerce, and rideshare — one shared QA architecture for every one.',
     body:
       '## Overview\n\nA portfolio of 4+ concurrent international projects delivered from the Senior Software QA Engineer role at Brain Station 23. The work spans five industries: logistics, oil & gas, IoT, e-commerce, and rideshare. Client names are not published; this case study describes the scope and shape of the engagements.\n\n## Industries\n\nLogistics · Oil & Gas · IoT · E-commerce · Rideshare.\n\n## What I owned\n\n- QA strategy and planning across multiple parallel engagements\n- Test design for web, mobile, API, and IoT surfaces\n- API and performance testing (Postman, JMeter)\n- IoT testing on AWS-backed device platforms (AWS IoT Core, AWS DynamoDB)\n- Coordination with client engineering and product teams across time zones\n',
     imageUrl: null,
@@ -412,11 +412,36 @@ async function main() {
   console.log('Done.');
 }
 
-main()
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+/**
+ * Re-seed only the projects table.
+ *
+ * Exported so a test that empties the table can put the seeded rows
+ * back. `lib/queries/projects.test.ts` wipes the whole table in its
+ * `afterEach` — deliberately, so its own count assertions cannot be
+ * affected by seeded rows — but leaving the table empty means every
+ * test file that runs afterwards sees no published projects at all.
+ *
+ * `app/sitemap.test.ts` is one of them, and it asserts that the
+ * sitemap's `lastModified` comes from real project rows.
+ */
+export async function reseedProjects(): Promise<void> {
+  await seedProjects();
+}
+
+// Only run the seed when this file is executed directly. When it is
+// imported (from a test), `main()` must NOT run — the import is
+// asking for `reseedProjects`, not for a full reseed.
+const invokedDirectly =
+  process.argv[1] !== undefined &&
+  /prisma[/\\]seed\.ts$/.test(process.argv[1]);
+
+if (invokedDirectly) {
+  main()
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

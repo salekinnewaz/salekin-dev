@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
 import {
   listPublishedProjects,
   getFeaturedProjects,
   getProjectBySlug,
 } from './projects';
 import { getTestDb } from '../../tests/helpers/db';
+import { reseedProjects } from '../../prisma/seed';
 
 // Tests seed their own fixtures via getTestDb().project.create so they don't
 // depend on what (if anything) is in prisma/seed.ts. Each test owns the
@@ -30,6 +31,22 @@ async function wipeFixtures() {
 describe('queries/projects', () => {
   beforeEach(wipeFixtures);
   afterEach(wipeFixtures);
+
+  // Put the seeded case studies back when this file is done.
+  //
+  // Vitest runs the test files serially against ONE shared test
+  // database (see `fileParallelism: false` in vitest.config.ts), so
+  // whatever this file leaves behind is what the next file sees. The
+  // wipe above is deliberate and correct for this file's own
+  // assertions — but leaving the table empty means every later file
+  // that reads published projects finds none.
+  //
+  // `app/sitemap.test.ts` is one of those: it asserts that the
+  // sitemap's `<lastmod>` for a case study comes from that project's
+  // own `updatedAt`, which requires a real row to exist.
+  afterAll(async () => {
+    await reseedProjects();
+  });
 
   it('listPublishedProjects returns only projects with publishedAt set, newest first', async () => {
     const base = Date.parse('2025-01-01T00:00:00Z');
