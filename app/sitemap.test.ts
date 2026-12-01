@@ -1,9 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { getContentDates } from '@/lib/queries/content-dates';
 import { routeAlternates } from '@/lib/seo/alternates';
 import sitemap from './sitemap';
 import { POSTS } from '@/src/data/posts';
+import { getTestDb } from '../tests/helpers/db';
 
 /**
  * The sitemap's `lastModified` values.
@@ -20,9 +21,39 @@ import { POSTS } from '@/src/data/posts';
  * reads both and sees two different dates for one URL has no way to
  * tell which is right, and the conservative reading — "always
  * re-crawl" — is the expensive one.
+ *
+ * This file seeds its own `Setting` rows rather than relying on the
+ * rows `prisma/seed.ts` wrote. Another test file in this suite wipes
+ * the whole `Setting` table, so a file that reads seeded settings
+ * only passes when it happens to run first — an order dependency that
+ * breaks whenever an import elsewhere reshuffles the execution order.
  */
 
 describe('content dates', () => {
+  beforeEach(async () => {
+    await getTestDb().setting.upsert({
+      where: { key: 'site_title' },
+      update: {},
+      create: { key: 'site_title', value: 'Md Salekin Newaz' },
+    });
+
+    // A published project, so the sitemap's project-derived date has
+    // something to read. The sibling `lib/queries/projects.test.ts`
+    // wipes the `Project` table for the same reason the settings wipe
+    // above needs re-seeding.
+    await getTestDb().project.upsert({
+      where: { slug: 'sitemap-test-project' },
+      update: {},
+      create: {
+        slug: 'sitemap-test-project',
+        title: 'Sitemap Test Project',
+        description: 'A project row so the sitemap has a date to report.',
+        techStack: '[]',
+        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    });
+  });
+
   it('reports the site settings change date', async () => {
     const dates = await getContentDates();
     expect(dates.settings).toBeInstanceOf(Date);
@@ -52,11 +83,19 @@ describe('content dates', () => {
   });
 
   it('reports the post date, not the build time', async () => {
-    // The newest post is dated 2026-02-18 in `src/data/posts.ts`. If
-    // this ever returns the build time instead, the sitemap has
-    // regressed to `new Date()`.
+    // The newest post's date comes from `src/data/posts.ts`. If this
+    // ever returns the build time instead, the sitemap has regressed
+    // to `new Date()`.
+    //
+    // The expected value is derived from the post list rather than
+    // hardcoded, so publishing a new post does not fail this test for
+    // a reason that has nothing to do with what it guards.
+    const newest = POSTS.reduce(
+      (latest, post) => (post.date > latest ? post.date : latest),
+      '0000-00-00',
+    );
     const dates = await getContentDates();
-    expect(dates.posts!.toISOString().slice(0, 10)).toBe('2026-02-18');
+    expect(dates.posts!.toISOString().slice(0, 10)).toBe(newest);
   });
 });
 
@@ -149,13 +188,17 @@ describe('the sitemap', () => {
   });
 
   it('does not date the static pages with the build time', async () => {
-    // The blog index is dated by the newest post (2026-02-18). If the
-    // sitemap had regressed to `new Date()` for every route, this
-    // would be today's date instead.
+    // The blog index is dated by the newest post. If the sitemap had
+    // regressed to `new Date()` for every route, this would be
+    // today's date instead.
+    const newest = POSTS.reduce(
+      (latest, post) => (post.date > latest ? post.date : latest),
+      '0000-00-00',
+    );
     const entries = await sitemap();
     const blog = entries.find(
       (e) => e.url === 'https://salekin-dev.vercel.app/blog',
     );
-    expect(dateOf(blog!).toISOString().slice(0, 10)).toBe('2026-02-18');
+    expect(dateOf(blog!).toISOString().slice(0, 10)).toBe(newest);
   });
 });

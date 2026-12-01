@@ -28,7 +28,9 @@
     "qa:profile-auth": "node scripts/qa-profile-auth.mjs",
     "qa:gate": "playwright test --config playwright.config.ts",
     "qa:gate:ui": "playwright test --config playwright.config.ts --ui",
-    "qa:gate:report": "playwright show-report"
+    "qa:gate:report": "playwright show-report",
+    "ping:indexnow": "node scripts/ping-indexnow.mjs",
+    "verify:seo": "node scripts/verify-seo.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

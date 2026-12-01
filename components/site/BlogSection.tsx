@@ -53,7 +53,7 @@ export function BlogSection() {
           index="03"
           name="Engineering Notes"
           title="Written from the work, not the theory"
-          description="Four technical articles on Playwright architecture, AI-assisted QA, CI/CD reporting and release readiness."
+          description="Technical articles on Playwright architecture, AI-assisted QA, CI/CD reporting, release readiness and open-source test tooling."
           actions={
             <label
               htmlFor="blog-search"

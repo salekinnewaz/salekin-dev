@@ -36,6 +36,7 @@ import { getSiteSettings } from '@/lib/queries/site';
 import { listExperiencesOrdered } from '@/lib/queries/experiences';
 import { listEducationOrdered } from '@/lib/queries/education';
 import { yearsOfExperienceLabel } from '@/src/data/experience';
+import { POSTS } from '@/src/data/posts';
 import { FALLBACK_NPM_DOWNLOADS } from '@/lib/npm/github-stats';
 import HomePage from './page';
 
@@ -269,13 +270,17 @@ describe('HomePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the four engineering notes, each linking to its own route', async () => {
+  it('renders every engineering note, each linking to its own route', async () => {
     const ui = await HomePage();
     await renderHomePage(ui);
     // Each note links to `/blog/[slug]` — a real, shareable page —
     // rather than opening a modal.
+    //
+    // The count comes from the post list rather than a literal, so
+    // publishing a new note does not break this test for a reason
+    // that has nothing to do with what it guards.
     const links = screen.getAllByRole('link', { name: /read article/i });
-    expect(links.length).toBe(4);
+    expect(links.length).toBe(POSTS.length);
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^\/blog\/[a-z0-9-]+$/);
     }

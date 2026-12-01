@@ -57,17 +57,22 @@ export const ARTICLE_SEO: Record<
   'copilot-and-azure-boards-mcp': {
     title: 'GitHub Copilot + Azure Boards MCP in QA',
     description:
-      'A practical look at AI-assisted test case ideation and MCP-driven defect reporting, including what failed and what I would do differently.',
+      'A practical look at AI-assisted test case ideation and MCP-driven defect reporting, including the parts that did not work and what I would do differently.',
   },
   'zero-dependency-playwright-summary-reporter': {
     title: 'Building a Zero-Dependency Playwright Reporter',
     description:
-      'Why I shipped a GitHub Actions summary reporter with no runtime dependencies, the design decisions that kept it that way, and what it looks like.',
+      'Why I built a GitHub Actions summary reporter with zero runtime dependencies, the design decisions behind it, and what it renders like in a real CI log.',
   },
   'norway-iot-release-readiness': {
     title: 'Release Readiness for a Maritime IoT Product',
     description:
       'Three production releases, zero rollbacks — what release readiness required on a smart-boat app with automatic Man Over Board alerting.',
+  },
+  'playwright-summary-reporter': {
+    title: 'Building a Playwright Summary Reporter for CI',
+    description:
+      'An open-source Playwright reporter that turns a failing test run into a readable Markdown summary, rendered directly in the GitHub Actions job summary.',
   },
 };
 

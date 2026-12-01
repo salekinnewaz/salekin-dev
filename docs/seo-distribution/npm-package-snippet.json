@@ -1,0 +1,94 @@
+{
+  "_comment": [
+    "Paste-ready fields for the `playwright-summary-reporter` repo's package.json.",
+    "The package is published on npm as v2.1.1. These three fields are the",
+    "ones that carry off-site SEO weight: `homepage` is what npm shows at the",
+    "top of the package page and what Google indexes, `author` is rendered as a",
+    "link back to the portfolio, and `keywords` feed npm's own search.",
+    "",
+    "Changes here need `npm version patch && npm publish` to take effect on",
+    "the live package page.",
+    "",
+    "See also: docs/seo-distribution/linkedin-seo-copy.md for the matching",
+    "social copy, and the article at",
+    "https://salekin-dev.vercel.app/blog/playwright-summary-reporter"
+  ],
+
+  "homepage": "https://salekin-dev.vercel.app",
+
+  "author": "Md Salekin Newaz (https://salekin-dev.vercel.app)",
+
+  "keywords": [
+    "playwright",
+    "playwright-reporter",
+    "playwright-test",
+    "playwright-custom-reporter",
+    "github-actions",
+    "github-step-summary",
+    "ci-cd",
+    "ci-summary",
+    "test-automation",
+    "test-reporter",
+    "qa-automation",
+    "sdet",
+    "flaky-tests",
+    "e2e-testing",
+    "ai-debugging",
+    "typescript",
+    "zero-dependency"
+  ],
+
+  "_notes": {
+    "homepage": {
+      "current": "https://github.com/salekinnewaz/playwright-summary-reporter#readme",
+      "proposed": "https://salekin-dev.vercel.app",
+      "why": [
+        "npm renders `homepage` as a prominent link at the top of the package",
+        "page, and Google indexes it as a landing URL for the package name.",
+        "The GitHub repo URL already appears in the `repository` field, so",
+        "pointing `homepage` at the portfolio removes the duplication and",
+        "gives the package page an outbound link to a keyword-rich domain.",
+        "The repo link is still one click away via `repository`, and the",
+        "README's own install section points at it directly."
+      ],
+      "note": "npm's `homepage` field is deprecated in favour of `exports`, but it is still rendered and still indexed — changing `exports` would affect module resolution, which is a different concern. Keep `homepage` as a plain URL."
+    },
+
+    "author": {
+      "current": "Md Salekin Newaz (https://salekin-dev.vercel.app)",
+      "proposed": "Md Salekin Newaz (https://salekin-dev.vercel.app)",
+      "why": [
+        "npm renders the URL in `author` as a link next to the package name.",
+        "npm's own convention is `Name (URL)` in one string; keeping the",
+        "portfolio URL inside the parentheses makes it clickable on the",
+        "package page and links the package to the author's domain.",
+        "The trailing slash is omitted on purpose — npm normalises it, and",
+        "the shorter form renders identically."
+      ],
+      "note": "The current value already points at the portfolio. It is kept unchanged and listed here so the field is confirmed rather than accidentally reverted to a bare name."
+    },
+
+    "keywords": {
+      "added": [
+        "playwright-custom-reporter",
+        "ci-summary",
+        "test-reporter",
+        "qa-automation",
+        "zero-dependency"
+      ],
+      "why": [
+        "`playwright-custom-reporter` is the exact phrase someone types when",
+        "looking for this category of package — the current list has",
+        "`playwright-reporter` but not the longer form.",
+        "`ci-summary` and `test-reporter` capture the two other search",
+        "phrasings that lead to the same package.",
+        "`qa-automation` is the term recruiters and engineers use; the list",
+        "had `test-automation` but not the QA-qualified variant.",
+        "`zero-dependency` is the package's actual differentiator — the",
+        "thing that makes it worth choosing over a heavier reporter — and",
+        "it was not in the list at all."
+      ],
+      "note": "npm indexes keywords as free text; there is no ranking benefit to ordering, but keeping the list grouped by category makes the diff reviewable."
+    }
+  }
+}

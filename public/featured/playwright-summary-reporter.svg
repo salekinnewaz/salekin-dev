@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Illustration of a GitHub Actions job summary showing a failed Playwright test run with a health bar, KPI table and failed tests table">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#05070C"/>
+      <stop offset="100%" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="warn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F87171"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F1524" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#0B0F19" stop-opacity="0.95"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="20%" cy="10%" r="70%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#10B981" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#grid)"/>
+  <rect width="800" height="600" fill="url(#glow)"/>
+
+  <!-- Summary panel -->
+  <g transform="translate(60,52)">
+    <rect width="680" height="496" rx="16" fill="url(#panel)" stroke="#10B981" stroke-opacity="0.16"/>
+
+    <!-- Panel header -->
+    <text x="28" y="42" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="17" font-weight="700">Playwright Test Summary</text>
+    <circle cx="620" cy="34" r="4" fill="#F87171"/>
+    <circle cx="638" cy="34" r="4" fill="#F59E0B"/>
+    <circle cx="656" cy="34" r="4" fill="#10B981"/>
+    <line x1="0" y1="60" x2="680" y2="60" stroke="#ffffff" stroke-opacity="0.08"/>
+
+    <!-- Caution alert card -->
+    <g transform="translate(28,80)">
+      <rect width="624" height="112" rx="10" fill="#F87171" fill-opacity="0.08" stroke="#F87171" stroke-opacity="0.35"/>
+      <text x="20" y="30" fill="#F87171" font-family="ui-monospace, monospace" font-size="12" font-weight="700">[!CAUTION]</text>
+      <text x="20" y="56" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">FAILED — 60% pass rate</text>
+
+      <!-- Health bar: 6 green, 3 red, 1 amber, 2 white -->
+      <g transform="translate(20,74)">
+        <rect x="0"   y="0" width="18" height="14" rx="3" fill="#10B981"/>
+        <rect x="22"  y="0" width="18" height="14" rx="3" fill="#10B981"/>
+        <rect x="44"  y="0" width="18" height="14" rx="3" fill="#10B981"/>
+        <rect x="66"  y="0" width="18" height="14" rx="3" fill="#10B981"/>
+        <rect x="88"  y="0" width="18" height="14" rx="3" fill="#10B981"/>
+        <rect x="110" y="0" width="18" height="14" rx="3" fill="#10B981"/>
+        <rect x="132" y="0" width="18" height="14" rx="3" fill="#F87171"/>
+        <rect x="154" y="0" width="18" height="14" rx="3" fill="#F87171"/>
+        <rect x="176" y="0" width="18" height="14" rx="3" fill="#F87171"/>
+        <rect x="198" y="0" width="18" height="14" rx="3" fill="#F59E0B"/>
+        <rect x="220" y="0" width="18" height="14" rx="3" fill="#FFFFFF" fill-opacity="0.35"/>
+        <rect x="242" y="0" width="18" height="14" rx="3" fill="#FFFFFF" fill-opacity="0.35"/>
+        <text x="276" y="12" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">Health Bar</text>
+      </g>
+    </g>
+
+    <!-- KPI table -->
+    <g transform="translate(28,212)">
+      <rect width="624" height="104" rx="10" fill="#0B0F19" stroke="#ffffff" stroke-opacity="0.08"/>
+      <line x1="0" y1="34" x2="624" y2="34" stroke="#ffffff" stroke-opacity="0.08"/>
+      <line x1="0" y1="69" x2="624" y2="69" stroke="#ffffff" stroke-opacity="0.08"/>
+      <line x1="156" y1="0" x2="156" y2="104" stroke="#ffffff" stroke-opacity="0.06"/>
+      <line x1="312" y1="0" x2="312" y2="104" stroke="#ffffff" stroke-opacity="0.06"/>
+      <line x1="468" y1="0" x2="468" y2="104" stroke="#ffffff" stroke-opacity="0.06"/>
+
+      <text x="20" y="23" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">METRIC</text>
+      <text x="176" y="23" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">VALUE</text>
+      <text x="332" y="23" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">METRIC</text>
+      <text x="488" y="23" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">VALUE</text>
+
+      <text x="20" y="58" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Passed</text>
+      <text x="176" y="58" fill="#10B981" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">6</text>
+      <text x="332" y="58" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Failed</text>
+      <text x="488" y="58" fill="#F87171" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">3</text>
+
+      <text x="20" y="93" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Flaky</text>
+      <text x="176" y="93" fill="#F59E0B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">1</text>
+      <text x="332" y="93" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Total</text>
+      <text x="488" y="93" fill="#F8FAFC" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">12</text>
+    </g>
+
+    <!-- Failed tests table -->
+    <g transform="translate(28,336)">
+      <text x="0" y="0" fill="#F87171" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">Failed Tests</text>
+
+      <rect y="16" width="624" height="76" rx="10" fill="#0B0F19" stroke="#ffffff" stroke-opacity="0.08"/>
+      <line x1="0" y1="40" x2="624" y2="40" stroke="#ffffff" stroke-opacity="0.08"/>
+      <line x1="0" y1="66" x2="624" y2="66" stroke="#ffffff" stroke-opacity="0.08"/>
+
+      <text x="16" y="34" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10">TYPE</text>
+      <text x="112" y="34" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10">TEST</text>
+      <text x="470" y="34" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="10">LOCATION</text>
+
+      <text x="16" y="59" fill="#F59E0B" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Timeout</text>
+      <text x="112" y="59" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">payment › expired card</text>
+      <text x="470" y="59" fill="#64748B" font-family="ui-monospace, monospace" font-size="10">card.spec.ts:55</text>
+
+      <text x="16" y="85" fill="#10B981" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Assertion</text>
+      <text x="112" y="85" fill="#CBD5E1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">authentication › invalid password</text>
+      <text x="470" y="85" fill="#64748B" font-family="ui-monospace, monospace" font-size="10">login.spec.ts:24</text>
+    </g>
+
+    <!-- Re-run command bar -->
+    <g transform="translate(28,452)">
+      <rect width="624" height="30" rx="8" fill="#0B0F19" stroke="#10B981" stroke-opacity="0.28"/>
+      <text x="16" y="20" fill="#10B981" font-family="ui-monospace, monospace" font-size="11">$ npx playwright test tests/auth/login.spec.ts:24</text>
+    </g>
+  </g>
+</svg>
