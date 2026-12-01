@@ -10,7 +10,18 @@ import { HashScrollController } from '@/components/site/HashScrollController';
 import { ThemeProvider } from '@/components/site/ThemeProvider';
 import { ToastProvider } from '@/components/site/ToastProvider';
 import { buildThemeInitScript } from '@/lib/site/theme-init-script';
-import { SITE_URL, SITE_NAME } from '@/src/lib/site';
+import { SITE_URL } from '@/src/lib/site';
+import { routeAlternates } from '@/lib/seo/alternates';
+import { seoDescription } from '@/lib/seo/metadata';
+import { routeOpenGraph } from '@/lib/seo/open-graph';
+import {
+  buildGraph,
+  buildPersonNode,
+  buildServicesNode,
+  buildSoftwareNode,
+  buildWebsiteNode,
+} from '@/lib/seo/json-ld';
+import { OSS_SPOTLIGHT } from '@/src/data/projects';
 import { getSiteSettings } from '@/lib/queries/site';
 import { listEducationOrdered } from '@/lib/queries/education';
 import { getQaGateStatus } from '@/lib/github/workflow-status';
@@ -27,17 +38,43 @@ export const viewport: Viewport = {
   colorScheme: 'light dark',
 };
 
+const SITE_DESCRIPTION = seoDescription(
+  'Senior Software QA Engineer and ISTQB® Certified QA professional at Brain Station 23. Playwright automation, AI-driven QA, API and performance testing.',
+);
+
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  alternates: {
-    canonical: new URL(SITE_URL),
-  },
+  // The origin every relative metadata URL resolves against.
+  //
+  // `SITE_URL` has no trailing slash (see src/lib/site.ts), and
+  // `new URL('https://host')` yields pathname `/` — so this is the
+  // site root, not `/index`.
+  metadataBase: new URL(`${SITE_URL}/`),
+  // The default canonical for any route that does not declare its own.
+  //
+  // This MUST be an explicit string ending in `/`, not `new URL(SITE_URL)`.
+  // Next.js resolves `alternates.canonical` against the *current route*
+  // when the value is a URL object that carries a pathname, and the root
+  // route normalises to `/index` — which is what produced the live
+  // `<link rel="canonical" href="https://salekin-dev.vercel.app/index">`.
+  // That pointed the canonical at a URL the site 308-redirects away from,
+  // splitting the homepage's crawl equity against the sitemap entry.
+  //
+  // Every route that declares its own canonical overrides this, so the
+  // value here is only the fallback for pages that do not.
+  alternates: routeAlternates('/'),
   title: {
     default: 'Md Salekin Newaz — Senior Software QA Engineer',
+    // Every route that sets its own title does so through `seoTitle()`,
+    // which already appends the site name and clamps the result to the
+    // 60-character window. Applying this template on top of that would
+    // append the name twice and blow the limit.
+    //
+    // The template stays for any route that sets a bare `title` string
+    // without going through the helper, so the site name is never
+    // missing from a `<title>`.
     template: '%s · Md Salekin Newaz',
   },
-  description:
-    'Senior Software QA Engineer and ISTQB® Certified QA professional at Brain Station 23. Playwright automation, AI-driven QA, API and performance testing.',
+  description: SITE_DESCRIPTION,
   applicationName: 'Md Salekin Newaz',
   authors: [{ name: 'Md Salekin Newaz' }],
   // Next does not auto-link a manually created manifest (only the
@@ -58,34 +95,39 @@ export const metadata: Metadata = {
     'CI/CD',
     'portfolio',
   ],
-  openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url: '/',
-    siteName: 'Md Salekin Newaz',
+  // The home page's social card, built through the same helper every
+  // other route uses — a page-level `openGraph` REPLACES the layout's
+  // block wholesale, so the layout's card is only the fallback for
+  // routes that do not declare their own.
+  // See lib/seo/open-graph.ts.
+  ...routeOpenGraph({
+    path: '/',
     title: 'Md Salekin Newaz — Senior Software QA Engineer',
-    description:
-      'Senior Software QA Engineer and ISTQB® Certified professional at Brain Station 23. Playwright automation, AI-driven QA, API and performance testing.',
-    images: [
-      {
-        url: '/opengraph-image',
-        width: 1200,
-        height: 630,
-        alt: 'Md Salekin Newaz — Senior Software QA Engineer',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Md Salekin Newaz — Senior Software QA Engineer',
-    description:
-      'Senior Software QA Engineer and ISTQB® Certified professional at Brain Station 23. Playwright automation, AI-driven QA, API and performance testing.',
-    images: ['/opengraph-image'],
-  },
+    description: SITE_DESCRIPTION,
+  }),
   robots: {
     index: true,
     follow: true,
   },
+  // Google Search Console ownership verification.
+  //
+  // After adding the `salekin-dev.vercel.app` property in GSC, GSC
+  // issues an HTML-tag token; paste it into the Vercel project as
+  // GOOGLE_SITE_VERIFICATION and it is rendered as
+  // <meta name="google-site-verification" content="..."> on every page.
+  //
+  // The tag is only emitted when the variable is set, so local and
+  // preview builds never ship a stub pointing nowhere.
+  //
+  //   vercel env add GOOGLE_SITE_VERIFICATION production
+  //
+  // This is a public site-ownership token, not a secret — Google
+  // fetches it from the live page. It is read through lib/env.ts
+  // (zod-validated) rather than from process.env directly, so a typo
+  // is caught at boot.
+  ...(env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 type RootLayoutProps = {
@@ -125,17 +167,22 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         ? `:root{--runtime-accent:${theme.accentColor};--runtime-accent-soft:${accentSoft};}`
         : '';
 
-  // JSON-LD: Person schema for SEO. Uses schema.org knowledge-graph
-  // fields Google surfaces in knowledge panels: knowsAbout, worksFor,
-  // alumniOf, jobLocation, sameAs. All values come from real
-  // identity / settings / education data — no invented profiles.
+  // JSON-LD: the site's unified `@graph` knowledge graph.
+  //
+  // Every entity the site describes — the person, the website, the
+  // open-source package, the service catalog — lives in ONE graph with
+  // stable `@id`s, and every page references those `@id`s instead of
+  // re-declaring the entities inline.
+  //
+  // This replaced a layout that emitted a `Person` block and a
+  // `WebSite` block here, while the home page emitted a *second*
+  // `WebSite` block of its own. Two `WebSite` nodes for one site is a
+  // duplicate entity, and it is what a crawler sees when it tries to
+  // work out who publishes this site and what they publish.
+  //
+  // All values come from real identity / settings / education data —
+  // no invented profiles. See lib/seo/json-ld.ts for the entity set.
   const siteUrl = SITE_URL;
-  const sameAs = [
-    identity.socialGithub,
-    identity.socialLinkedin,
-    identity.socialFacebook,
-    identity.socialX,
-  ].filter((x): x is string => Boolean(x));
 
   // Pick the highest-degree education row for alumniOf. BSc rows
   // (or any row whose degree contains "B" + "Sc" or "Bachelor") are
@@ -143,68 +190,31 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const bscLike = education.find((e) => /\b(b\.?sc|bachelor|bs|undergrad)/i.test(e.degree));
   const alumniRow = bscLike ?? education[0];
 
-  const personJsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${siteUrl}/#person`,
+  const personNode = buildPersonNode({
     name: identity.siteTitle,
-    givenName: 'Md Salekin',
-    familyName: 'Newaz',
-    jobTitle: 'Senior Software QA Engineer',
-    description:
-      'ISTQB® Certified Senior Software QA Engineer at Brain Station 23, specializing in Playwright automation, AI-driven QA, and CI/CD integration.',
-    email: identity.contactEmail ?? undefined,
-    address: identity.contactLocation ?? undefined,
-    url: siteUrl,
-    image: `${siteUrl}/opengraph-image`,
-    sameAs,
-    worksFor: {
-      '@type': 'Organization',
-      name: 'Brain Station 23',
-    },
-    knowsAbout: [
-      'Test Automation',
-      'Playwright',
-      'AI-driven QA',
-      'Software Testing',
-      'API Testing',
-      'Performance Testing',
-      'CI/CD',
-      'ISTQB Foundation Level',
-    ],
-    ...(identity.contactLocation
-      ? {
-          jobLocation: {
-            '@type': 'Place',
-            name: identity.contactLocation,
-          },
-        }
-      : {}),
-    ...(alumniRow
-      ? {
-          alumniOf: {
-            '@type': 'EducationalOrganization',
-            name: alumniRow.institution,
-          },
-        }
-      : {}),
-  };
+    email: identity.contactEmail,
+    location: identity.contactLocation,
+    github: identity.socialGithub,
+    linkedin: identity.socialLinkedin,
+    facebook: identity.socialFacebook,
+    x: identity.socialX,
+    npmUrl: OSS_SPOTLIGHT.npmUrl,
+    // TODO(salekin): add the real dev.to profile URL. It is omitted
+    // from `sameAs` until then — a link to a profile that does not
+    // exist is a broken identity claim.
+    devtoUrl: null,
+    almaMater: alumniRow?.institution ?? null,
+  });
 
-  // WebSite JSON-LD — declared globally so every page links into the
-  // same entity id (`#website`). The per-page WebPage blocks in
-  // `app/page.tsx` and project pages set `isPartOf: { '@id': '#website' }`,
-  // so the whole site is one connected knowledge graph.
-  const websiteJsonLd: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${siteUrl}/#website`,
-    name: SITE_NAME,
-    url: siteUrl,
-    description:
-      'Md Salekin Newaz — Senior Software QA Engineer. Portfolio, projects, case studies, and QA automation work for real clients.',
-    inLanguage: 'en',
-    publisher: { '@id': `${siteUrl}/#person` },
-  };
+  // The site-wide graph. Pages that need to add a page-specific node
+  // (a WebPage, an Article, an FAQPage) build their own graph and
+  // reference these same `@id`s.
+  const siteGraph = buildGraph([
+    personNode,
+    buildWebsiteNode(),
+    buildSoftwareNode(),
+    buildServicesNode(),
+  ]);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -231,17 +241,11 @@ export default async function RootLayout({ children }: RootLayoutProps) {
             Google-recognized signal that this site is the same person
             as the linked external profile (used for E-E-A-T). */}
         <link rel="author" href={`${siteUrl}/#about`} />
-        {/* Google Search Console ownership verification. The user pastes
-            the value GSC gives them in `vercel env add
-            GOOGLE_SITE_VERIFICATION production`; we render it as a meta
-            tag. Only emitted when the env var is set so local/dev builds
-            don't ship a stub tag pointing nowhere. */}
-        {env.GOOGLE_SITE_VERIFICATION ? (
-          <meta
-            name="google-site-verification"
-            content={env.GOOGLE_SITE_VERIFICATION}
-          />
-        ) : null}
+        {/* The Google Search Console verification tag is emitted by
+            Next's `metadata.verification` (see the metadata export
+            above) — it is rendered into the same <head>, so it must
+            not also be written by hand here or the page would carry
+            two identical tags. */}
         {/* Bing Webmaster Tools ownership verification. The value comes from
             the Bing Webmaster Tools "Copy" button in the site's "Verify
             Ownership" step. Kept as a literal (not an env var) because the
@@ -280,11 +284,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         </ThemeProvider>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph) }}
         />
         {/*
           Vercel Web Analytics + Speed Insights.
