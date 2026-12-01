@@ -10,6 +10,7 @@ function makeProject(overrides: Partial<ProjectCardType> = {}): ProjectCardType 
     slug: 'specsmd',
     title: 'specsmd',
     description: 'A planning framework.',
+    category: 'Developer Tools',
     techStack: ['TypeScript', 'Node.js'],
     imageUrl: null,
     publishedAt: new Date('2026-01-01T00:00:00Z'),

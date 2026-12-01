@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
  * Section IDs that the scroll-spy tracks. Kept in sync with HeaderNav
  * so the header pill and the scroll-spy always agree.
  *
- * Order here = order rendered on the page. The six sections below match
- * the numbered modules in the refactor spec (01 Services … 06 Contact).
+ * Order here = order rendered on the page. The sections below match
+ * the numbered modules in the refactor spec (01 Services … 06 Contact),
+ * plus the FAQ module that sits between Reviews and Contact.
  * "hero" is intentionally excluded from the visible nav — the brand
  * mark in the header already serves as the "go home" link.
  */
@@ -18,6 +19,7 @@ export const NAV_SECTIONS = [
   { id: 'blog', label: 'Blog' },
   { id: 'experience', label: 'Experience' },
   { id: 'reviews', label: 'Reviews' },
+  { id: 'faq', label: 'FAQ' },
   { id: 'contact', label: 'Contact' },
 ] as const;
 

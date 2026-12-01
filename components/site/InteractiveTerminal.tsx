@@ -38,7 +38,7 @@ type TestGate = {
 
 const TEST_GATES: readonly TestGate[] = [
   { id: 'auth', title: 'auth.spec.ts › SSO redirect & session restore', suite: 'Auth & SSO', duration: 3 },
-  { id: 'booking', title: 'booking.api.spec.ts › RS Sjoliv availability', suite: 'RS Sjoliv Booking API', duration: 5 },
+  { id: 'booking', title: 'membership.api.spec.ts › RS Sjoliv member status', suite: 'RS Sjoliv Membership API', duration: 5 },
   { id: 'telemetry', title: 'iot.spec.ts › Trygg Båt telemetry + MOB alert', suite: 'Trygg Båt IoT Telemetry', duration: 6 },
   { id: 'checkout', title: 'checkout.load.spec.ts › k6 p95 load gate', suite: 'Checkout k6 Load Gate', duration: 4 },
 ] as const;

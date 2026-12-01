@@ -133,3 +133,41 @@ describe('Hero', () => {
     ).toBe('photo');
   });
 });
+
+describe('Hero — the discovery signals', () => {
+  it('renders exactly one H1', () => {
+    const { container } = render(<Hero />);
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+  });
+
+  it('carries the role and the stack in the H1', () => {
+    // The H1 is the single most important on-page text on the site.
+    // It has to name the role and the two tools that distinguish it,
+    // so the page matches both a title query and a tool query.
+    const { container } = render(<Hero />);
+    const h1 = container.querySelector('h1');
+    const text = h1?.textContent ?? '';
+    expect(text).toContain('QA Engineer');
+    expect(text).toContain('Playwright');
+    expect(text).toContain('AI-driven Testing');
+  });
+
+  it('states the geo availability in the first fold', () => {
+    // A recruiter scanning for "can this person work with my team"
+    // gets the answer before scrolling, and a search engine gets the
+    // same signal as crawlable text rather than as an inference from
+    // the timezone.
+    render(<Hero />);
+    expect(
+      screen.getByTestId('hero-geo-availability').textContent,
+    ).toContain('Available Globally Remote');
+    expect(
+      screen.getByTestId('hero-geo-availability').textContent,
+    ).toContain('EU · UK · US · Canada');
+  });
+
+  it('keeps the base location alongside the availability', () => {
+    render(<Hero />);
+    expect(screen.getByText('Dhaka, Bangladesh')).toBeTruthy();
+  });
+});
