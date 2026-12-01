@@ -39,8 +39,13 @@ const ROUTES: ReadonlyArray<{
 }> = [
   { path: '/', heading: 'Build, Test and Ship Reliable Software.' },
   { path: '/about', heading: 'Md Salekin Newaz' },
-  { path: '/projects', heading: '$ ls ./projects --published' },
-  { path: '/blog', heading: '$ ls ./blog --all' },
+  // The terminal-style line (`$ ls ./projects --published`) is
+  // decorative and is marked `aria-hidden`, so it is not the page's
+  // heading. The real `h1` carries the topic. This was the subject of
+  // the semantic-heading pass, which moved the terminal line out of
+  // the heading slot and left the topic in it.
+  { path: '/projects', heading: 'QA case studies and shipped projects' },
+  { path: '/blog', heading: 'QA engineering notes and Playwright deep dives' },
   {
     path: '/projects/rs-sjoliv',
     heading: 'RS Sjoliv — Member Portal QA',
