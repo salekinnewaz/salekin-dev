@@ -11,6 +11,7 @@ import {
 } from '@/src/data/services';
 import { requestService } from '@/lib/site/service-selection';
 import { DISCOVERY_CALL_URL } from '@/lib/constants';
+import { trackCalendlyClick } from '@/lib/analytics/events';
 
 /**
  * ServicesSection — module 01.
@@ -221,6 +222,7 @@ export function ServicesSection() {
             href={DISCOVERY_CALL_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackCalendlyClick('services')}
             className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-accent-2)] px-5 py-3 text-[0.88rem] font-bold text-white shadow-[0_12px_30px_-14px_var(--color-accent)] transition-[filter,transform] hover:brightness-110 active:translate-y-px"
           >
             <span aria-hidden="true" className="inline-flex h-4 w-4">

@@ -13,6 +13,7 @@ import {
   type WorkFilterId,
 } from '@/src/data/projects';
 import { CaseStudyModal } from './CaseStudyModal';
+import { trackCaseStudyOpen } from '@/lib/analytics/events';
 
 /**
  * WorkSection — module 02.
@@ -218,7 +219,10 @@ export function WorkSection({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setOpenCase(cs)}
+                  onClick={() => {
+                    setOpenCase(cs);
+                    trackCaseStudyOpen(cs.slug, 'work_section');
+                  }}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg-2)] transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]"
                 >
                   Read Case Study <span aria-hidden="true">→</span>

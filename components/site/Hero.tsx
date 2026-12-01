@@ -15,6 +15,7 @@ import {
   HERO_PIPELINE,
 } from '@/src/data/hero';
 import { DEFAULT_PROFILE_IMAGE, type ProfileImageMode } from '@/lib/constants';
+import { trackResumeOpen } from '@/lib/analytics/events';
 
 /**
  * Hero — the first fold.
@@ -221,7 +222,11 @@ export function Hero({
             </a>
             <button
               type="button"
-                onClick={() => setShowResume(true)}
+              onClick={() => {
+                setShowResume(true);
+                trackResumeOpen('hero');
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--color-border-strong)] px-4 py-2.5 text-[0.85rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
             >
               <span aria-hidden="true">▤</span>
               Resume Preview

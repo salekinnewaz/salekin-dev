@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Navbar } from '@/components/site/Navbar';
 import { Footer } from '@/components/site/Footer';
 import { BackgroundLayers } from '@/components/site/BackgroundLayers';
@@ -284,6 +286,20 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
+        {/*
+          Vercel Web Analytics + Speed Insights.
+
+          Both components render `null` and inject a first-party
+          `<script>` at `/ _vercel/insights/script.js` and
+          `/_vercel/speed-insights/script.js`. Because those paths are
+          same-origin, the CSP in next.config.ts already permits them
+          under `script-src 'self'` — no `unsafe-inline` or extra host
+          is needed. The beacons they POST to
+          `/_vercel/insights/event` and `/_vercel/speed-insights/vitals`
+          are covered by `connect-src 'self'` for the same reason.
+        */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

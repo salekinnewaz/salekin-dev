@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ResumeModal } from './ResumeModal';
 import { QualityGateBadge } from './QualityGateBadge';
 import type { QaGateResult } from '@/lib/github/workflow-status';
+import { trackResumeOpen } from '@/lib/analytics/events';
 
 const EMAIL = 'salekinnewaz0@gmail.com';
 const LINKEDIN = 'https://www.linkedin.com/in/md-salekin-newaz';
@@ -82,7 +83,10 @@ export function Footer({ qaGate }: { qaGate: QaGateResult }) {
           </a>
           <button
             type="button"
-            onClick={() => setShowResume(true)}
+            onClick={() => {
+              setShowResume(true);
+              trackResumeOpen('footer');
+            }}
             className="inline-flex min-h-8 items-center rounded-md px-2 transition-colors hover:text-[var(--color-accent)]"
           >
             Resume

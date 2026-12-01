@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import type { ProjectCard as ProjectCardType } from '@/lib/queries/projects';
 import { Pill } from './Pill';
+import { TrackedProjectLink } from './TrackedLink';
 
 type ProjectCardProps = {
   project: ProjectCardType;
@@ -23,7 +23,8 @@ type ProjectCardProps = {
 export function ProjectCard({ project, index }: ProjectCardProps) {
   const { slug, title, description, techStack, imageUrl } = project;
   return (
-    <Link
+    <TrackedProjectLink
+      slug={slug}
       href={`/projects/${slug}`}
       className="terminal-card group block overflow-hidden p-0 no-underline transition-all duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-[0_18px_40px_-18px_color-mix(in_oklab,var(--color-accent)_55%,transparent)]"
     >
@@ -56,7 +57,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
           </span>
         </div>
       </div>
-    </Link>
+    </TrackedProjectLink>
   );
 }
 

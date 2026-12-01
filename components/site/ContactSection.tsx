@@ -7,6 +7,7 @@ import { CopyButton } from './CopyButton';
 import { CONTACT_SERVICE_PILLS, SERVICE_PILL_LABELS } from '@/src/data/services';
 import { useSelectedService } from '@/lib/site/service-selection';
 import { DISCOVERY_CALL_URL } from '@/lib/constants';
+import { trackCalendlyClick, trackContactSubmit } from '@/lib/analytics/events';
 
 /**
  * ContactSection — module 06.
@@ -165,6 +166,9 @@ export function ContactSection({ initialNow }: { initialNow?: string }) {
     try {
       await submitEnquiry(form);
       setStatus('sent');
+      // Only a submission that actually reached the server counts as a
+      // conversion — a failed send is not the visitor's intent.
+      trackContactSubmit(form.service);
     } catch {
       setStatus('idle');
       setErrors({ details: 'Something went wrong sending that. Email me instead.' });
@@ -310,6 +314,7 @@ export function ContactSection({ initialNow }: { initialNow?: string }) {
                   href={DISCOVERY_CALL_URL}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackCalendlyClick('contact')}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
                 >
                   Book a 30-min Discovery Call{' '}

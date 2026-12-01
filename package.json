@@ -25,7 +25,10 @@
     "qa:hero-layout": "node scripts/qa-hero-layout.mjs",
     "qa:cutout": "node scripts/qa-cutout.mjs",
     "qa:profile": "node scripts/qa-profile.mjs",
-    "qa:profile-auth": "node scripts/qa-profile-auth.mjs"
+    "qa:profile-auth": "node scripts/qa-profile-auth.mjs",
+    "qa:gate": "playwright test --config playwright.config.ts",
+    "qa:gate:ui": "playwright test --config playwright.config.ts --ui",
+    "qa:gate:report": "playwright show-report"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -35,6 +38,8 @@
     "@libsql/client": "^0.18.0",
     "@prisma/adapter-libsql": "^5.22.0",
     "@prisma/client": "^5.22.0",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -43,6 +48,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.5.0",
@@ -54,7 +60,8 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "15.5.27",
     "jsdom": "^25.0.1",
-    "playwright": "^1.63.0",
+    "playwright": "1.65.1",
+    "playwright-summary-reporter": "^2.1.1",
     "postcss": "^8.5.29",
     "prisma": "^5.22.0",
     "tailwindcss": "^3.4.19",
