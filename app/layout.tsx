@@ -126,9 +126,17 @@ export const metadata: Metadata = {
   // fetches it from the live page. It is read through lib/env.ts
   // (zod-validated) rather than from process.env directly, so a typo
   // is caught at boot.
-  ...(env.GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: env.GOOGLE_SITE_VERIFICATION } }
-    : {}),
+  ...
+  (() => {
+    // Either variable name works. `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`
+    // is accepted as an alias because some tooling defaults to that
+    // spelling; see lib/env.ts for why the prefix carries no meaning
+    // here. The unprefixed name wins when both are set.
+    const token =
+      env.GOOGLE_SITE_VERIFICATION ??
+      env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    return token ? { verification: { google: token } } : {};
+  })(),
 };
 
 type RootLayoutProps = {

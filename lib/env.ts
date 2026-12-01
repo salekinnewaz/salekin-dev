@@ -20,6 +20,17 @@ const envSchema = z.object({
   // layout renders it as <meta name="google-site-verification"> so the
   // claim succeeds.
   GOOGLE_SITE_VERIFICATION: z.string().optional(),
+  // The same token, under the `NEXT_PUBLIC_` name some tooling and
+  // documentation default to. Accepted as an alias so the token works
+  // whichever name it was added under in Vercel — the layout reads
+  // `GOOGLE_SITE_VERIFICATION` first and falls back to this.
+  //
+  // The `NEXT_PUBLIC_` prefix has no meaning here beyond that
+  // convention: the tag is rendered into the server-generated <head>,
+  // not into the client bundle, so the variable is never inlined into
+  // JavaScript. The token is public either way — Google fetches it
+  // from the public HTML.
+  NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: z.string().optional(),
   // SEO: IndexNow key. The same value is hosted at
   // public/${INDEXNOW_KEY}.txt and pinged from scripts/indexnow-ping.mjs
   // after every Vercel build.
