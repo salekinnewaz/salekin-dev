@@ -21,6 +21,7 @@ function makeDetail(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
     slug: 'specsmd',
     title: 'specsmd',
     description: 'A planning framework.',
+    category: 'Developer Tools',
     body: 'Hello **world** and `code`.',
     imageUrl: null,
     techStack: ['TypeScript', 'Node.js'],

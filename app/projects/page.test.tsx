@@ -51,6 +51,7 @@ function makeProject(overrides: Partial<ProjectCardType> = {}): ProjectCardType 
     slug: 'specsmd',
     title: 'specsmd',
     description: 'A planning framework.',
+    category: 'Developer Tools',
     techStack: ['TypeScript', 'Node.js'],
     imageUrl: null,
     publishedAt: new Date('2026-01-01T00:00:00Z'),
@@ -70,12 +71,34 @@ describe('ProjectsPage', () => {
     ]);
     const ui = await ProjectsPage();
     render(ui);
+    // The H1 carries the topic. The `$ ls ./projects --published`
+    // command block is decorative (aria-hidden) and is not the
+    // heading — it says nothing about what the page is.
     expect(
-      screen.getByRole('heading', { level: 1, name: /ls.*projects/i }),
+      screen.getByRole('heading', { level: 1, name: /case studies/i }),
     ).toBeInTheDocument();
     // Both project titles render as h3
     expect(screen.getByRole('heading', { level: 3, name: 'specsmd' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'beta' })).toBeInTheDocument();
+  });
+
+  it('keeps the terminal command decorative rather than the heading', async () => {
+    vi.mocked(listPublishedProjects).mockResolvedValue([makeProject()]);
+    const ui = await ProjectsPage();
+    const { container } = render(ui);
+
+    // The command is still rendered — the visual design is unchanged —
+    // but it is hidden from assistive technology and from the
+    // document outline.
+    const command = container.querySelector('header p[aria-hidden="true"]');
+    expect(command).toBeInTheDocument();
+    expect(command?.textContent).toContain('ls');
+    expect(command?.textContent).toContain('./projects');
+
+    // And it is not a heading.
+    expect(
+      screen.queryByRole('heading', { name: /ls.*projects/i }),
+    ).toBeNull();
   });
 
   it('renders the count in mono when there are projects', async () => {
@@ -96,7 +119,7 @@ describe('ProjectsPage', () => {
     const ui = await ProjectsPage();
     render(ui);
     expect(
-      screen.getByRole('heading', { level: 1, name: /ls.*projects/i }),
+      screen.getByRole('heading', { level: 1, name: /case studies/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/no published case studies/i)).toBeInTheDocument();
     // GitHub CTA points at the configured social URL.

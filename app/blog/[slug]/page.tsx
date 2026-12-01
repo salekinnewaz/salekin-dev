@@ -11,6 +11,10 @@ import { ReadingProgress } from '@/components/site/ReadingProgress';
 import { ShareButtons } from '@/components/site/ShareButtons';
 import { PostToc } from '@/components/site/PostToc';
 import { SITE_URL } from '@/src/lib/site';
+import { PERSON_REFERENCE, buildBreadcrumbNode } from '@/lib/seo/json-ld';
+import { routeAlternates } from '@/lib/seo/alternates';
+import { seoMetadataTitle, seoTitle, seoDescription } from '@/lib/seo/metadata';
+import { routeOpenGraph } from '@/lib/seo/open-graph';
 
 type Params = { slug: string };
 
@@ -34,23 +38,25 @@ export async function generateMetadata({
     return { title: 'Article not found' };
   }
   const canonical = `${SITE_URL}/blog/${post.slug}`;
+  // The title is clamped to the 60-character SERP window and the
+  // description to the 135–158 window, so a long article title does
+  // not get cut mid-word in the search results.
+  const title = seoTitle(post.title);
+  const description = seoDescription(post.excerpt);
   return {
-    title: post.title,
-    description: post.excerpt,
-    alternates: { canonical },
-    openGraph: {
+    title: seoMetadataTitle(post.title),
+    description,
+    alternates: routeAlternates(`/blog/${post.slug}`),
+    // Built through the shared helper so the article keeps its social
+    // card image — see lib/seo/open-graph.ts.
+    ...routeOpenGraph({
+      path: `/blog/${post.slug}`,
+      title,
+      description,
       type: 'article',
-      title: post.title,
-      description: post.excerpt,
-      url: canonical,
       publishedTime: post.date,
       authors: [SITE_URL],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: post.title,
-      description: post.excerpt,
-    },
+    }),
   };
 }
 
@@ -65,6 +71,8 @@ export async function generateMetadata({
  *
  * `notFound()` (404) when the slug doesn't resolve.
  */
+export const revalidate = 3600;
+
 export default async function BlogPostPage({
   params,
 }: {
@@ -87,9 +95,17 @@ export default async function BlogPostPage({
   // Article JSON-LD. Only the fields we actually have are emitted —
   // an Article node with a fabricated date or author is worse than
   // no node at all.
+  //
+  // `author` and `publisher` reference the single `Person` node from the
+  // root layout's graph rather than restating the name inline. That
+  // keeps the article in the same knowledge graph as the person, the
+  // website and the open-source package — so a crawler can connect
+  // "who wrote this" to "what else have they published" without
+  // re-parsing four disconnected blobs.
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
+    '@id': `${canonical}#article`,
     headline: post.title,
     description: post.excerpt,
     datePublished: post.date,
@@ -98,21 +114,19 @@ export default async function BlogPostPage({
     articleSection: post.categoryLabel,
     wordCount: estimateWordCount(post),
     keywords: post.categoryLabel,
+    inLanguage: 'en',
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    author: PERSON_REFERENCE,
+    publisher: PERSON_REFERENCE,
   };
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: post.title,
-        item: canonical,
-      },
-    ],
+    ...buildBreadcrumbNode([
+      { name: 'Home', url: SITE_URL },
+      { name: 'Blog', url: `${SITE_URL}/blog` },
+      { name: post.title, url: canonical },
+    ]),
   };
 
   return (

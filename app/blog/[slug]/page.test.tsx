@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { POSTS, getPost } from '@/src/data/posts';
+import { escapedLength } from '@/lib/seo/metadata';
 import BlogPostPage, { generateStaticParams } from './page';
 
 /**
@@ -105,8 +106,26 @@ describe('/blog/[slug] metadata', () => {
         params: Promise.resolve({ slug: post.slug }),
       });
       expect(meta.alternates?.canonical).toContain(`/blog/${post.slug}`);
-      expect(meta.title).toBe(post.title);
-      expect(meta.description).toBe(post.excerpt);
+
+      // The title is an *absolute* title so the layout's
+      // `title.template` does not append the site name a second time.
+      // It carries the site name exactly once and fits the 60-char
+      // SERP window.
+      const title =
+        typeof meta.title === 'string'
+          ? meta.title
+          : (meta.title as { absolute: string }).absolute;
+      expect(title).toContain('Md Salekin Newaz');
+      expect(title.match(/Md Salekin Newaz/g)).toHaveLength(1);
+      expect(escapedLength(title)).toBeLessThanOrEqual(60);
+
+      // The description fits the 135–158 window.
+      expect(
+        escapedLength(meta.description as string),
+      ).toBeGreaterThanOrEqual(135);
+      expect(
+        escapedLength(meta.description as string),
+      ).toBeLessThanOrEqual(158);
     }
   });
 

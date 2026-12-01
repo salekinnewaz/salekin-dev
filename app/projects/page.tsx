@@ -3,11 +3,28 @@ import Link from 'next/link';
 import { listPublishedProjects } from '@/lib/queries/projects';
 import { getSiteSettings } from '@/lib/queries/site';
 import { ProjectCard } from '@/components/site/ProjectCard';
+import { SITE_URL } from '@/src/lib/site';
+import { routeAlternates } from '@/lib/seo/alternates';
+import { seoMetadataTitle, seoDescription } from '@/lib/seo/metadata';
+import { routeOpenGraph } from '@/lib/seo/open-graph';
+
+const PROJECTS_DESCRIPTION = seoDescription(
+  'Case studies of QA work I have shipped — Playwright automation, API testing, performance engineering and CI/CD integration for real clients across Norway, Canada and the USA.',
+);
 
 export const metadata: Metadata = {
-  title: 'Projects',
-  description:
-    'Case studies of QA work I have shipped — Playwright automation, API testing, performance engineering and CI/CD integration for real clients.',
+  title: seoMetadataTitle('QA Automation Case Studies'),
+  description: PROJECTS_DESCRIPTION,
+  alternates: routeAlternates('/projects'),
+  // Declared explicitly because the layout's OpenGraph block points at
+  // the home page (`url: '/'`). Inheriting it would advertise this
+  // route's social card with the home page's URL — see
+  // lib/seo/open-graph.ts.
+  ...routeOpenGraph({
+    path: '/projects',
+    title: 'QA Automation Case Studies',
+    description: PROJECTS_DESCRIPTION,
+  }),
 };
 
 /**
@@ -19,6 +36,12 @@ export const metadata: Metadata = {
  * stack" chip row derived from the actual project data — no fake
  * categories, just a useful "jump to" affordance.
  */
+// The grid is built from the published project rows, so the page is
+// revalidated hourly and served from the edge cache — the same
+// treatment the individual case-study pages get.
+// See lib/site/revalidate.ts.
+export const revalidate = 3600;
+
 export default async function ProjectsPage() {
   const [projects, site] = await Promise.all([
     listPublishedProjects(),
@@ -48,11 +71,29 @@ export default async function ProjectsPage() {
           <span className="eyebrow">Case studies</span>
           <span className="eyebrow__index">{count.toString().padStart(2, '0')}</span>
         </div>
-        <h1 className="heading-display heading-gradient text-5xl sm:text-6xl lg:text-7xl">
+        {/*
+          The terminal command block is decorative. It sets the tone —
+          this is a shell, not a brochure — but it is not the page's
+          heading: `$ ls ./projects --published` says nothing about what
+          the page is, and a search engine reading it as the H1 learns
+          only that the page contains a dollar sign.
+
+          So the command is `aria-hidden` and presentational, and the
+          real H1 below carries the topic. The visual order is
+          unchanged — the command still reads first, exactly as in the
+          reference design.
+        */}
+        <p
+          aria-hidden="true"
+          className="heading-display heading-gradient text-5xl sm:text-6xl lg:text-7xl"
+        >
           <span className="block font-mono text-accent-2">$</span>{' '}
           <span className="block">ls</span>{' '}
           <span className="block">./projects</span>{' '}
           <span className="block text-muted">--published</span>
+        </p>
+        <h1 className="heading-display heading-gradient text-4xl sm:text-5xl lg:text-6xl">
+          QA case studies and shipped projects
         </h1>
         <p className="max-w-2xl text-base text-fg-2 sm:text-lg text-pretty">
           A small archive of full-stack apps, internal tools, and

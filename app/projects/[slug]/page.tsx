@@ -13,6 +13,10 @@ import { CaseStudyDetail } from '@/components/site/CaseStudyDetail';
 import { SITE_URL } from '@/src/lib/site';
 import { getCaseStudyDetail } from '@/src/data/case-studies';
 import { normalizeMetaDescription } from '@/lib/seo/description';
+import { PERSON_REFERENCE, buildBreadcrumbNode } from '@/lib/seo/json-ld';
+import { routeAlternates } from '@/lib/seo/alternates';
+import { seoMetadataTitle, seoTitle } from '@/lib/seo/metadata';
+import { routeOpenGraph } from '@/lib/seo/open-graph';
 
 type Params = { slug: string };
 
@@ -65,24 +69,21 @@ export async function generateMetadata({
   // The description is admin-editable copy, so it is clamped into
   // Bing's accepted length window rather than trusted verbatim.
   const description = normalizeMetaDescription(project.description);
-  const canonical = `${SITE_URL}/projects/${project.slug}`;
+  const title = seoTitle(project.title);
   return {
-    title: project.title,
+    title: seoMetadataTitle(project.title),
     description,
-    alternates: { canonical },
-    openGraph: {
+    alternates: routeAlternates(`/projects/${project.slug}`),
+    // The project keeps its own screenshot as the social card; the
+    // helper falls back to the site-wide card when the project has no
+    // image of its own. See lib/seo/open-graph.ts.
+    ...routeOpenGraph({
+      path: `/projects/${project.slug}`,
+      title,
+      description,
       type: 'article',
-      title: project.title,
-      description,
-      url: canonical,
-      ...(project.imageUrl ? { images: [{ url: project.imageUrl }] } : {}),
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: project.title,
-      description,
-      ...(project.imageUrl ? { images: [project.imageUrl] } : {}),
-    },
+      image: project.imageUrl ?? undefined,
+    }),
   };
 }
 
@@ -117,11 +118,16 @@ export default async function ProjectSlugPage({
 
   // JSON-LD Article schema for SEO. Only emit when the project has
   // enough information to be meaningful (title + description).
+  //
+  // `author` and `publisher` reference the single `Person` node from the
+  // root layout's graph, so every case study joins the same knowledge
+  // graph as the articles and the open-source package.
   const siteUrl = SITE_URL;
   const jsonLd: Record<string, unknown> | null = project.description
     ? {
         '@context': 'https://schema.org',
         '@type': 'Article',
+        '@id': `${siteUrl}/projects/${project.slug}#article`,
         headline: project.title,
         description: project.description,
         ...(project.imageUrl ? { image: project.imageUrl } : {}),
@@ -132,6 +138,9 @@ export default async function ProjectSlugPage({
           ? { dateModified: new Date(project.updatedAt).toISOString() }
           : {}),
         mainEntityOfPage: `${siteUrl}/projects/${project.slug}`,
+        isPartOf: { '@id': `${siteUrl}/#website` },
+        author: PERSON_REFERENCE,
+        publisher: PERSON_REFERENCE,
         ...(project.repoUrl ? { sameAs: project.repoUrl } : {}),
       }
     : null;
@@ -140,27 +149,11 @@ export default async function ProjectSlugPage({
   // hierarchy: Home → Projects → this case study.
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: siteUrl,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Projects',
-        item: `${siteUrl}/projects`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: project.title,
-        item: `${siteUrl}/projects/${project.slug}`,
-      },
-    ],
+    ...buildBreadcrumbNode([
+      { name: 'Home', url: siteUrl },
+      { name: 'Projects', url: `${siteUrl}/projects` },
+      { name: project.title, url: `${siteUrl}/projects/${project.slug}` },
+    ]),
   };
 
   return (
