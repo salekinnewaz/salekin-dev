@@ -21,6 +21,17 @@
  * `PUT /api/articles/:id` rather than posted again, so re-running this script
  * edits the same article instead of creating a duplicate.
  *
+ * ## Canonical repair
+ *
+ * dev.to defaults `canonical_url` to the article's own dev.to URL. For a
+ * cross-post that is wrong — a self-referential canonical tells search
+ * engines the dev.to copy is the original, so the portfolio copy is
+ * treated as a duplicate and the two compete for the same query.
+ *
+ * Before publishing, the script looks for existing articles whose
+ * canonical still points at dev.to and repoints them at the portfolio
+ * URL, matching articles to posts by title and then by slug.
+ *
  * ## Drafts by default
  *
  * `published` defaults to `false` — the articles are created as drafts so a
@@ -51,6 +62,113 @@ const DIST_DIR = join(process.cwd(), 'docs', 'seo-distribution');
  * index.
  */
 const CANONICAL_BASE = 'https://salekin-dev.vercel.app/blog';
+
+/**
+ * Older dev.to articles were published under different titles than the
+ * portfolio posts they correspond to. Without an alias, the canonical
+ * repair below cannot match them and leaves the self-referential
+ * canonical in place.
+ *
+ * Keys are the dev.to article titles; values are the portfolio post
+ * slug. Add an entry here whenever an article is retitled on the
+ * portfolio — it is what keeps the canonical pointing at the right
+ * post.
+ */
+const TITLE_ALIASES = {
+  'How to Add Clean Markdown Test Summaries to Playwright & GitHub Actions in 60 Seconds':
+    'playwright-summary-reporter',
+};
+
+/**
+ * Extract the slug from a dev.to article URL.
+ *
+ * dev.to appends a short random id to the slug — `...-8kh`, `...-4efo`.
+ * Stripping that id by pattern alone is ambiguous: a slug like `my-post`
+ * ends in 4 lowercase alphanumerics and would lose "post" to the
+ * pattern.
+ *
+ * So rather than guessing, the candidate slugs are tried against the
+ * known post slugs: a URL matches a post when the URL's last segment
+ * starts with that post's slug and has a short id after it.
+ *
+ * @param {string} url the dev.to article URL
+ * @param {string[]} knownSlugs the portfolio post slugs to match against
+ */
+export function slugFromDevtoUrl(url, knownSlugs = []) {
+  if (!url) return null;
+  const last = url.split('/').pop();
+  if (!last) return null;
+
+  const match = knownSlugs
+    .filter((slug) => last === slug || last.startsWith(`${slug}-`))
+    // Prefer the longest matching slug, so `playwright-summary-reporter`
+    // wins over `playwright` if both were ever post slugs.
+    .sort((a, b) => b.length - a.length)[0];
+
+  if (match) return match;
+
+  // No known slug matches — fall back to stripping a trailing id so the
+  // caller can still attempt a match against a slug we do not know.
+  return last.replace(/-[a-z0-9]{3,6}$/, '');
+}
+
+/**
+ * Find the existing dev.to article that corresponds to a post, if any.
+ *
+ * The order matters:
+ *   1. exact title — the normal case
+ *   2. matching canonical URL — a post whose title was changed
+ *   3. alias table — an article published under an older title
+ *
+ * Returning a match means "update this article" rather than "create a
+ * new one", so a near-duplicate never appears on dev.to.
+ */
+export function findExistingArticle(posts, existing, post) {
+  const byTitle = existing.find((a) => a.title === post.title);
+  if (byTitle) return byTitle;
+
+  const byCanonical = existing.find((a) => a.canonical_url === post.canonical);
+  if (byCanonical) return byCanonical;
+
+  const aliasTitles = Object.entries(TITLE_ALIASES)
+    .filter(([, slug]) => slug === post.slug)
+    .map(([title]) => title);
+  return existing.find((a) => aliasTitles.includes(a.title)) ?? null;
+}
+
+/**
+ * Find the portfolio post that an existing dev.to article corresponds to.
+ *
+ * Used by the canonical repair. Articles with no portfolio counterpart
+ * (dev.to-originals) return null and are left alone — a
+ * self-referential canonical is correct for those.
+ */
+export function findPostForArticle(posts, article) {
+  const byTitle = posts.find((p) => p.title === article.title);
+  if (byTitle) return byTitle;
+
+  const slugFromUrl = slugFromDevtoUrl(
+    article.url,
+    posts.map((p) => p.slug),
+  );
+  const bySlug = posts.find((p) => p.slug === slugFromUrl);
+  if (bySlug) return bySlug;
+
+  const aliasSlug = TITLE_ALIASES[article.title];
+  if (aliasSlug) return posts.find((p) => p.slug === aliasSlug) ?? null;
+
+  return null;
+}
+
+/**
+ * dev.to defaults `canonical_url` to the article's own dev.to URL. For a
+ * cross-post that is wrong — it tells search engines the dev.to copy is
+ * the original, so the portfolio copy is treated as a duplicate and the
+ * two compete for the same query.
+ */
+export function hasSelfReferentialCanonical(article) {
+  return Boolean(article.canonical_url && /^https:\/\/dev\.to\//.test(article.canonical_url));
+}
 
 /**
  * Parse the YAML-ish frontmatter block.
@@ -192,14 +310,76 @@ async function main() {
     console.log(`dev.to currently has ${existing.length} existing article(s).\n`);
   }
 
+  // ---------------------------------------------------------------------
+  // Canonical repair.
+  //
+  // dev.to sets `canonical_url` to the article's own dev.to URL by
+  // default. For a cross-post that is exactly wrong: a self-referential
+  // canonical tells search engines the dev.to copy is the original, so
+  // the portfolio copy is treated as a duplicate and the two compete
+  // for the same query.
+  //
+  // The fix is to point the canonical at the portfolio URL — the copy the
+  // publisher wants indexed — and leave dev.to as the syndicated version.
+  //
+  // This runs before publishing because it is independent of the new
+  // posts: it repairs articles that already exist.
+  // ---------------------------------------------------------------------
+  const selfCanonicals = existing.filter(hasSelfReferentialCanonical);
+
+  if (selfCanonicals.length > 0) {
+    console.log(
+      `${selfCanonicals.length} article(s) have a self-referential canonical (pointing at dev.to).`,
+    );
+    for (const a of selfCanonicals) {
+      console.log(`  ${a.id}  ${a.title}`);
+    }
+
+    // Map the dev.to article onto a portfolio post by title, then by
+    // slug taken from the dev.to URL, then by the alias table.
+    for (const a of selfCanonicals) {
+      const post = findPostForArticle(posts, a);
+
+      if (!post) {
+        console.log(
+          `  → ${a.id}: no matching post in docs/seo-distribution/ — skipped.`,
+        );
+        console.log(
+          `      "${a.title}" has no portfolio counterpart; add a TITLE_ALIASES entry if one exists.`,
+        );
+        continue;
+      }
+
+      if (dryRun) {
+        console.log(
+          `  → ${a.id}: would set canonical to ${post.canonical} (dry run).`,
+        );
+        continue;
+      }
+
+      const res = await devtoFetch(`/articles/${a.id}`, {
+        method: 'PUT',
+        body: { canonical_url: post.canonical },
+        apiKey,
+      });
+      if (res.status >= 200 && res.status < 300) {
+        console.log(`  ✓ ${a.id}: canonical set to ${post.canonical}`);
+      } else {
+        console.error(
+          `  ✗ ${a.id}: HTTP ${res.status} ${JSON.stringify(res.body)}`,
+        );
+      }
+    }
+    console.log('');
+  }
+
   const results = [];
 
   for (const post of posts) {
-    // Match on title first (most stable), then fall back to canonical URL
-    // so a retitled post still updates rather than duplicating.
-    const match =
-      existing.find((a) => a.title === post.title) ??
-      existing.find((a) => a.canonical_url === post.canonical);
+    // Match on title first (most stable), then canonical URL, then the
+    // alias table — so a retitled post updates its article rather than
+    // publishing a near-duplicate.
+    const match = findExistingArticle(posts, existing, post);
 
     const payload = {
       title: post.title,
@@ -261,7 +441,11 @@ async function main() {
   if (failed.length > 0) process.exit(1);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Only run when executed directly. The module is imported by the test
+// suite, which needs the exported helpers without triggering a publish.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
