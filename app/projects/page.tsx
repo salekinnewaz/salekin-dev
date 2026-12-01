@@ -5,15 +5,20 @@ import { getSiteSettings } from '@/lib/queries/site';
 import { ProjectCard } from '@/components/site/ProjectCard';
 import { SITE_URL } from '@/src/lib/site';
 import { routeAlternates } from '@/lib/seo/alternates';
-import { seoMetadataTitle, seoDescription } from '@/lib/seo/metadata';
+import { longFormTitle, strictDescription } from '@/lib/seo/metadata';
 import { routeOpenGraph } from '@/lib/seo/open-graph';
 
-const PROJECTS_DESCRIPTION = seoDescription(
-  'Case studies of QA work I have shipped — Playwright automation, API testing, performance engineering and CI/CD integration for real clients across Norway, Canada and the USA.',
+const PROJECTS_TITLE = 'QA Automation Case Studies & Test Automation';
+
+const PROJECTS_DESCRIPTION = strictDescription(
+  'Real QA case studies: Playwright automation, API and performance testing, and CI/CD delivery for clients across Norway, Canada and the USA.',
 );
 
 export const metadata: Metadata = {
-  title: seoMetadataTitle('QA Automation Case Studies'),
+  // The long-form title builder, not `seoMetadataTitle()`: this page's
+  // headline is written to fit with the short `| Salekin` suffix, and
+  // the builder refuses rather than chopping the headline off.
+  title: longFormTitle(PROJECTS_TITLE),
   description: PROJECTS_DESCRIPTION,
   alternates: routeAlternates('/projects'),
   // Declared explicitly because the layout's OpenGraph block points at
@@ -22,7 +27,7 @@ export const metadata: Metadata = {
   // lib/seo/open-graph.ts.
   ...routeOpenGraph({
     path: '/projects',
-    title: 'QA Automation Case Studies',
+    title: PROJECTS_TITLE,
     description: PROJECTS_DESCRIPTION,
   }),
 };

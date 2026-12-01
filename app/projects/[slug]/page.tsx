@@ -15,10 +15,54 @@ import { getCaseStudyDetail } from '@/src/data/case-studies';
 import { normalizeMetaDescription } from '@/lib/seo/description';
 import { PERSON_REFERENCE, buildBreadcrumbNode } from '@/lib/seo/json-ld';
 import { routeAlternates } from '@/lib/seo/alternates';
-import { seoMetadataTitle, seoTitle } from '@/lib/seo/metadata';
+import {
+  longFormTitle,
+  strictDescription,
+  seoTitle,
+} from '@/lib/seo/metadata';
 import { routeOpenGraph } from '@/lib/seo/open-graph';
 
 type Params = { slug: string };
+
+/**
+ * The search-result title and description for each case study.
+ *
+ * Written per project rather than derived from the project's `title`
+ * and `description` fields, because those are the *card* copy — the
+ * headline and summary that read well in the projects grid — and they
+ * are written to a different length budget than a SERP snippet.
+ *
+ * A search title has to carry the case study's subject in full AND
+ * the brand, inside 60 characters. The case-study headlines are
+ * 28–56 characters on their own, so appending the full site name left
+ * a 30-character budget and the helper amputated the headline:
+ * "Multi-Industry International QA — 4+ · Md Salekin Newaz".
+ *
+ * The `| Salekin` suffix costs 9 characters instead of 22, and the
+ * headlines below are written to fit with it. `longFormTitle` refuses
+ * rather than truncating, so a future edit that overruns the window
+ * fails the build instead of shipping a cut-off title.
+ */
+export const PROJECT_SEO: Record<
+  string,
+  { title: string; description: string }
+> = {
+  'rs-sjoliv': {
+    title: 'End-to-End QA for the RS Sjoliv Member Portal',
+    description:
+      'End-to-end QA for RS Sjoliv, the member portal delivered for the Norwegian Sea Rescue Society, from requirement analysis to production release.',
+  },
+  'client-norway-release': {
+    title: 'Norway Release Programme — 3 Production Releases',
+    description:
+      'Senior QA lead on a three-release programme for a Norway-based client, covering UAT coordination, client sign-off and release readiness.',
+  },
+  'client-international': {
+    title: 'Multi-Industry QA — 4+ Concurrent Projects',
+    description:
+      'Senior QA across 4+ concurrent international projects in logistics, oil and gas, IoT, e-commerce and rideshare, on one shared QA architecture.',
+  },
+};
 
 // The case study is read from the database, so the page is revalidated
 // hourly and served from the edge cache rather than being rendered on
@@ -66,12 +110,23 @@ export async function generateMetadata({
   if (!project) {
     return { title: 'Project not found' };
   }
-  // The description is admin-editable copy, so it is clamped into
-  // Bing's accepted length window rather than trusted verbatim.
-  const description = normalizeMetaDescription(project.description);
-  const title = seoTitle(project.title);
+
+  // The per-project title and description, falling back to the
+  // project's own fields for one that has not been given its own entry
+  // yet. The fallback is clamped rather than refused, because a new
+  // project added from the admin panel is a content addition, not a
+  // copy bug — and its description is admin-editable text that must be
+  // normalised into Bing's accepted length window.
+  const seo = PROJECT_SEO[project.slug];
+  const title = seo
+    ? longFormTitle(seo.title).absolute
+    : seoTitle(project.title);
+  const description = seo
+    ? strictDescription(seo.description)
+    : normalizeMetaDescription(project.description);
+
   return {
-    title: seoMetadataTitle(project.title),
+    title: { absolute: title },
     description,
     alternates: routeAlternates(`/projects/${project.slug}`),
     // The project keeps its own screenshot as the social card; the

@@ -4,15 +4,20 @@ import { POSTS, POST_CATEGORIES } from '@/src/data/posts';
 import { BlogIndexClient } from '@/components/site/BlogIndexClient';
 import { SITE_URL } from '@/src/lib/site';
 import { routeAlternates } from '@/lib/seo/alternates';
-import { seoMetadataTitle, seoDescription } from '@/lib/seo/metadata';
+import { longFormTitle, strictDescription } from '@/lib/seo/metadata';
 import { routeOpenGraph } from '@/lib/seo/open-graph';
 
-const BLOG_DESCRIPTION = seoDescription(
-  'Engineering notes on Playwright architecture, AI-assisted QA, zero-dependency CI reporting and release readiness — written from the work, not the theory.',
+const BLOG_TITLE = 'QA Engineering Notes & Playwright Guides';
+
+const BLOG_DESCRIPTION = strictDescription(
+  'Engineering notes on Playwright architecture, AI-driven QA, zero-dependency CI reporting and release readiness — written from the work itself.',
 );
 
 export const metadata: Metadata = {
-  title: seoMetadataTitle('QA Engineering Notes & Playwright Guides'),
+  // The long-form title builder, not `seoMetadataTitle()`: this page's
+  // headline is written to fit with the short `| Salekin` suffix, and
+  // the builder refuses rather than chopping the headline off.
+  title: longFormTitle(BLOG_TITLE),
   description: BLOG_DESCRIPTION,
   alternates: routeAlternates('/blog'),
   // Built through the shared helper so the route cannot lose the
@@ -20,7 +25,7 @@ export const metadata: Metadata = {
   // `openGraph` replaces the layout's block wholesale.
   ...routeOpenGraph({
     path: '/blog',
-    title: 'QA Engineering Notes & Playwright Guides',
+    title: BLOG_TITLE,
     description: BLOG_DESCRIPTION,
   }),
 };

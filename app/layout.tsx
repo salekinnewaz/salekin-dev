@@ -22,6 +22,7 @@ import {
   buildWebsiteNode,
 } from '@/lib/seo/json-ld';
 import { OSS_SPOTLIGHT } from '@/src/data/projects';
+import { DEVTO_PROFILE_URL } from '@/src/data/resume';
 import { getSiteSettings } from '@/lib/queries/site';
 import { listEducationOrdered } from '@/lib/queries/education';
 import { getQaGateStatus } from '@/lib/github/workflow-status';
@@ -199,10 +200,11 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     facebook: identity.socialFacebook,
     x: identity.socialX,
     npmUrl: OSS_SPOTLIGHT.npmUrl,
-    // TODO(salekin): add the real dev.to profile URL. It is omitted
-    // from `sameAs` until then — a link to a profile that does not
-    // exist is a broken identity claim.
-    devtoUrl: null,
+    // The dev.to profile. A real, public profile with published
+    // articles — it corroborates the identity the way the npm package
+    // page does, and it gives the AI crawlers a second surface where
+    // the same person writes under their own name.
+    devtoUrl: DEVTO_PROFILE_URL,
     almaMater: alumniRow?.institution ?? null,
   });
 

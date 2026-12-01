@@ -19,7 +19,8 @@ import {
 } from '@/src/data/resume';
 import { SITE_URL } from '@/src/lib/site';
 import { routeAlternates } from '@/lib/seo/alternates';
-import { seoMetadataTitle, seoDescription } from '@/lib/seo/metadata';
+import { longFormTitle, strictDescription } from '@/lib/seo/metadata';
+
 import { routeOpenGraph } from '@/lib/seo/open-graph';
 import { PERSON_REFERENCE } from '@/lib/seo/json-ld';
 
@@ -51,33 +52,32 @@ import { PERSON_REFERENCE } from '@/lib/seo/json-ld';
  * starting a second one.
  */
 
-const RESUME_DESCRIPTION = seoDescription(
-  'Resume of Md Salekin Newaz — Senior Software QA Engineer and ISTQB® Certified professional with 5+ years in Playwright automation, AI-driven QA, API and performance testing for clients in Norway, Canada and the USA.',
+const RESUME_DESCRIPTION = strictDescription(
+  'Resume of Md Salekin Newaz, Senior Software QA Engineer and ISTQB® Certified professional with 5+ years in Playwright, API and load testing.',
 );
 
 export const metadata: Metadata = {
-  // The spec's title — "Resume — Md Salekin Newaz | Senior QA &
-  // Playwright Engineer" — is 59 characters raw, but `&` renders as
-  // `&amp;`, so the ESCAPED form is 63 and blows the 60-character
-  // search-result window. It would be cut mid-word.
+  // The long-form title builder, not `seoMetadataTitle()`: this page's
+  // headline is written to fit with the short `| Salekin` suffix, and
+  // the builder refuses rather than chopping the headline off.
   //
-  // So the title drops "Engineer" rather than truncating it. What is
-  // left is 54 escaped characters with both load-bearing keywords
-  // ("Senior QA" and "Playwright") whole — an abbreviation like "Eng"
-  // reads as a cut-off string in a search snippet, which is worse
-  // than a shorter clean phrase. The full role, "Senior Software QA
-  // Engineer", is the page's H1, its role line, and the first words
-  // of its summary, so the exact match is still on the page.
-  //
-  // The site name is already in the title, so `seoTitle` does not
-  // append it a second time.
-  title: seoMetadataTitle(
-    'Resume — Md Salekin Newaz | Senior QA & Playwright',
-  ),
+  // The spec's original title — "Resume — Md Salekin Newaz | Senior QA
+  // & Playwright Engineer" — is 59 characters raw, but `&` renders as
+  // `&amp;`, so the ESCAPED form is 63 and blew the 60-character
+  // search-result window. The `| Salekin` suffix costs 9 characters
+  // against the full name's 22, which buys back enough room to keep
+  // both load-bearing keywords ("Senior QA" and "Playwright") whole.
+  // An abbreviation like "Eng" reads as a cut-off string in a search
+  // snippet, which is worse than a shorter clean phrase. The full
+  // role, "Senior Software QA Engineer", is the page's H1, its role
+  // line, and the first words of its summary, so the exact match is
+  // still on the page.
+  title: longFormTitle('Resume — Senior QA & Playwright Engineer'),
   description: RESUME_DESCRIPTION,
   alternates: routeAlternates('/resume'),
   // The OpenGraph title is not length-limited — it is a social card
-  // headline, not a search snippet — so it keeps the full role.
+  // headline, not a search snippet — so it keeps the full role and the
+  // full name.
   //
   // The description IS the same one the meta tag uses. A social card
   // that says something different from the search result is two

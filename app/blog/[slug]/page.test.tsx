@@ -109,23 +109,27 @@ describe('/blog/[slug] metadata', () => {
 
       // The title is an *absolute* title so the layout's
       // `title.template` does not append the site name a second time.
-      // It carries the site name exactly once and fits the 60-char
-      // SERP window.
+      //
+      // It carries the brand exactly once — as the short `| Salekin`
+      // suffix rather than the full name, because the article
+      // headlines are long enough that the full name's 22 characters
+      // would force the headline to be cut mid-phrase. It fits the
+      // 60-character SERP window whole.
       const title =
         typeof meta.title === 'string'
           ? meta.title
           : (meta.title as { absolute: string }).absolute;
-      expect(title).toContain('Md Salekin Newaz');
-      expect(title.match(/Md Salekin Newaz/g)).toHaveLength(1);
+      expect(title).toContain('Salekin');
+      expect(title.match(/Salekin/g)).toHaveLength(1);
       expect(escapedLength(title)).toBeLessThanOrEqual(60);
+      expect(escapedLength(title)).toBeGreaterThanOrEqual(45);
 
-      // The description fits the 135–158 window.
-      expect(
-        escapedLength(meta.description as string),
-      ).toBeGreaterThanOrEqual(135);
-      expect(
-        escapedLength(meta.description as string),
-      ).toBeLessThanOrEqual(158);
+      // The description fits the 135–158 window and ends on a full
+      // sentence — a snippet that stops mid-clause reads as broken.
+      const description = meta.description as string;
+      expect(escapedLength(description)).toBeGreaterThanOrEqual(135);
+      expect(escapedLength(description)).toBeLessThanOrEqual(158);
+      expect(description).toMatch(/[.!?]$/);
     }
   });
 

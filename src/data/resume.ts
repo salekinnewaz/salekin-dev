@@ -58,6 +58,21 @@ export const RESUME_CONTACT = {
 } as const;
 
 /**
+ * The dev.to profile.
+ *
+ * A real, public profile with published articles. It earns its place
+ * in `Person.sameAs` for the same reason the npm package page does:
+ * it is a surface where the same person publishes under their own
+ * name, so a crawler can corroborate the identity across sites rather
+ * than taking the site's word for it.
+ *
+ * The username is `md_salekin_newaz` — the shorter `salekin_newaz`
+ * also resolves, but dev.to redirects it here, so the canonical form
+ * is the one written down.
+ */
+export const DEVTO_PROFILE_URL = 'https://dev.to/md_salekin_newaz';
+
+/**
  * The professional summary.
  *
  * Written to be read on its own. An ATS scores a summary against the

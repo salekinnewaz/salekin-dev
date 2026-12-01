@@ -46,15 +46,18 @@ export const MAX_DESCRIPTION_LENGTH = 158;
  * a title containing an ampersand is several characters "longer" in
  * the rendered HTML than in the string we measured.
  *
- * This matters because the SERP limits are enforced by the search
- * engine on the *rendered* text — and because Next.js escapes the
- * title on render. Measuring the raw string would let a title like
- * "QA Engineering Notes & Playwright Guides · Md Salekin Newaz" pass
- * a 58-character check and then render at 63 characters, over the
- * limit, cut mid-word in the search results.
+ * Measuring the *escaped* form is deliberately conservative. A search
+ * engine counts the characters it actually displays, where `&amp;`
+ * renders as a single `&` — so the true displayed length is at most
+ * the escaped length, never more. Bounding the escaped form
+ * therefore bounds the displayed form too, with room to spare.
  *
- * The safe rule is to keep the *escaped* form inside the window, so
- * the raw and the rendered lengths never disagree.
+ * The cost of that conservatism is that a title containing an
+ * ampersand is given 4 fewer characters of budget than it needs: "QA
+ * Automation Case Studies & Test Automation | Salekin" measures 54
+ * displayed characters but 58 escaped. That is the right way round —
+ * a title that is shorter than it could be still fits, while a title
+ * that is measured optimistically can still overrun.
  */
 export function escapedLength(text: string): number {
   return [...text].reduce(
@@ -78,6 +81,21 @@ const TITLE_SEPARATOR = ' · ';
  * appears on every page, so every page ranks for the name query.
  */
 export const SITE_NAME = 'Md Salekin Newaz';
+
+/**
+ * The short brand suffix, for pages whose own title is long.
+ *
+ * `| Salekin` costs 9 characters against the full name's 22, which
+ * is the difference between a title that fits whole and one that has
+ * to be cut mid-phrase. A blog article title like "GitHub Copilot +
+ * Azure Boards MCP: Where AI Actually Helps in QA" is 64 characters
+ * on its own — appending the full name would leave a 30-character
+ * budget and amputate the article's actual subject.
+ *
+ * The brand is still there, so the title still matches a brand query;
+ * it just matches on the first name rather than the full one.
+ */
+export const SHORT_BRAND_SUFFIX = ' | Salekin';
 
 /**
  * Build a `<title>` and guarantee it fits the window.
@@ -145,6 +163,58 @@ export function seoMetadataTitle(title: string): {
 }
 
 /**
+ * Build a title for a page whose own headline is long — an article or
+ * a case study.
+ *
+ * These pages use the short `| Salekin` brand suffix so that as much
+ * of the headline as possible survives into the SERP. Where
+ * `seoTitle()` clamps, this one **refuses**.
+ *
+ * The difference is deliberate. `seoTitle()` is the safety net for
+ * copy that might be admin-editable, so it degrades to a shorter but
+ * still valid title. This function is used for titles that are
+ * hand-written in source, where an over-long string is a bug in the
+ * copy rather than a runtime data condition — and where silently
+ * chopping the headline off at a word boundary produces a title that
+ * reads as broken ("GitHub Copilot + Azure Boards MCP: Where · Md
+ * Salekin Newaz").
+ *
+ * So when the assembled title does not fit, this throws at build
+ * time with the offending string. The build fails loudly on the
+ * commit that introduced the problem instead of shipping a truncated
+ * title and discovering it in a Search Console report weeks later.
+ *
+ * @param headline The page's own title, written to fit.
+ * @param suffix  The brand suffix. Defaults to `| Salekin`.
+ */
+export function longFormTitle(
+  headline: string,
+  suffix: string = SHORT_BRAND_SUFFIX,
+): { absolute: string } {
+  const page = headline.trim();
+  const assembled = `${page}${suffix}`;
+
+  if (escapedLength(assembled) > MAX_TITLE_LENGTH) {
+    throw new Error(
+      `SEO title does not fit the ${MAX_TITLE_LENGTH}-character window: ` +
+        `"${assembled}" is ${escapedLength(assembled)} characters. ` +
+        'Shorten the headline — the title is never truncated, so a title ' +
+        'that is too long is a build error, not a runtime fallback.',
+    );
+  }
+
+  if (escapedLength(assembled) < MIN_TITLE_LENGTH) {
+    throw new Error(
+      `SEO title is under the ${MIN_TITLE_LENGTH}-character floor: ` +
+        `"${assembled}" is ${escapedLength(assembled)} characters. ` +
+        'Lengthen the headline — a short title wastes the slot.',
+    );
+  }
+
+  return { absolute: assembled };
+}
+
+/**
  * Build a meta description and guarantee it fits the window.
  *
  * A description that is too long is cut at a sentence boundary when
@@ -186,6 +256,64 @@ export function seoDescription(description: string): string {
   }
 
   return trimAtWordBoundary(text, MAX_DESCRIPTION_LENGTH);
+}
+
+/**
+ * Build a meta description that is guaranteed to be a complete
+ * thought.
+ *
+ * Where `seoDescription()` clamps — because admin-editable copy can
+ * arrive at any length — this one **refuses**. The descriptions it
+ * handles are hand-written in source, so a string that is too long
+ * or too short is a bug in the copy, and a build-time error is a far
+ * better outcome than a snippet that ends on "…and CI/CD integration
+ * for real clients across Norway, Canada and the USA" (no period,
+ * dangling preposition, and the interesting half of the sentence
+ * gone).
+ *
+ * The checks are:
+ *
+ *   - the escaped length is within the 135–158 window;
+ *   - the text ends on a sentence terminator, so the snippet reads
+ *     as a finished sentence rather than a clause.
+ *
+ * @param text The description, written to fit.
+ */
+export function strictDescription(text: string): string {
+  const description = text.trim();
+
+  if (!description) {
+    throw new Error('SEO description must not be empty.');
+  }
+
+  const length = escapedLength(description);
+
+  if (length < MIN_DESCRIPTION_LENGTH) {
+    throw new Error(
+      `SEO description is under the ${MIN_DESCRIPTION_LENGTH}-character floor: ` +
+        `"${description}" is ${length} characters. Lengthen it — a short ` +
+        'description wastes the snippet.',
+    );
+  }
+
+  if (length > MAX_DESCRIPTION_LENGTH) {
+    throw new Error(
+      `SEO description does not fit the ${MAX_DESCRIPTION_LENGTH}-character ` +
+        `window: "${description}" is ${length} characters. Shorten it — the ` +
+        'description is never truncated, so a description that is too long is ' +
+        'a build error, not a runtime fallback.',
+    );
+  }
+
+  if (!/[.!?]$/.test(description)) {
+    throw new Error(
+      `SEO description must end on a full sentence: "${description}" ends on ` +
+        `"${description.slice(-1)}". End it with a period so the snippet reads ` +
+        'as a complete thought.',
+    );
+  }
+
+  return description;
 }
 
 /**

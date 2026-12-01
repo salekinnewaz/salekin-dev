@@ -79,11 +79,9 @@ export type PersonNodeInput = {
   /**
    * The dev.to profile URL.
    *
-   * `null` until a real profile exists. A `sameAs` entry pointing at a
-   * URL that 404s is worse than no entry at all, so the field is
-   * omitted entirely rather than filled with a placeholder.
-   *
-   * TODO(salekin): set this to the real profile URL.
+   * `null` when the person has no dev.to profile. A `sameAs` entry
+   * pointing at a URL that 404s is worse than no entry at all, so the
+   * field is omitted entirely rather than filled with a placeholder.
    */
   devtoUrl: string | null;
   /**

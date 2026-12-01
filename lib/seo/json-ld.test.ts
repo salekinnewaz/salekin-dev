@@ -38,7 +38,7 @@ const personInput = {
   facebook: null,
   x: null,
   npmUrl: 'https://www.npmjs.com/package/playwright-summary-reporter',
-  devtoUrl: null,
+  devtoUrl: 'https://dev.to/md_salekin_newaz',
   almaMater: 'International Islamic University Chittagong',
 };
 
@@ -128,9 +128,20 @@ describe('buildPersonNode', () => {
     expect(sameAs).toContain(
       'https://www.npmjs.com/package/playwright-summary-reporter',
     );
-    // No dev.to profile is configured, so no placeholder may leak in.
-    expect(sameAs.some((u) => u.includes('dev.to'))).toBe(false);
+    // The dev.to profile is real and public — it carries published
+    // articles, so it corroborates the identity the way the npm
+    // package page does.
+    expect(sameAs).toContain('https://dev.to/md_salekin_newaz');
     expect(sameAs.every((u) => u.startsWith('https://'))).toBe(true);
+  });
+
+  it('omits a dev.to profile that has not been set', () => {
+    // A `sameAs` entry pointing at a URL that 404s is worse than no
+    // entry at all, so the field is omitted rather than filled with a
+    // placeholder.
+    const without = buildPersonNode({ ...personInput, devtoUrl: null });
+    const sameAs = without.sameAs as string[];
+    expect(sameAs.some((u) => u.includes('dev.to'))).toBe(false);
   });
 
   it('states years of experience as a number of years', () => {

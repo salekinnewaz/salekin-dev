@@ -13,10 +13,63 @@ import { PostToc } from '@/components/site/PostToc';
 import { SITE_URL } from '@/src/lib/site';
 import { PERSON_REFERENCE, buildBreadcrumbNode } from '@/lib/seo/json-ld';
 import { routeAlternates } from '@/lib/seo/alternates';
-import { seoMetadataTitle, seoTitle, seoDescription } from '@/lib/seo/metadata';
+import {
+  longFormTitle,
+  strictDescription,
+  seoTitle,
+  seoDescription,
+} from '@/lib/seo/metadata';
 import { routeOpenGraph } from '@/lib/seo/open-graph';
 
 type Params = { slug: string };
+
+/**
+ * The search-result title and description for each article.
+ *
+ * These are written per article rather than derived from the post's
+ * `title` / `excerpt` fields, because those fields are the *card*
+ * copy — the headline that reads well in a grid — and they are written
+ * to a different length budget than a SERP snippet.
+ *
+ * A search title has to carry the article's subject in full AND the
+ * brand, inside 60 characters. The article headlines are 51–64
+ * characters on their own, so appending the full site name left a
+ * 30-character budget and the helper amputated the headline:
+ * "GitHub Copilot + Azure Boards MCP: Where · Md Salekin Newaz".
+ *
+ * The `| Salekin` suffix costs 9 characters instead of 22, and the
+ * headline below is written to fit with it. `longFormTitle` refuses
+ * rather than truncating, so a future edit that overruns the window
+ * fails the build instead of shipping a cut-off title.
+ *
+ * The descriptions are the same idea for the snippet: a complete
+ * sentence that ends on a period, inside 135–158 characters.
+ */
+export const ARTICLE_SEO: Record<
+  string,
+  { title: string; description: string }
+> = {
+  'playwright-fixtures-that-scale': {
+    title: 'Playwright Fixtures That Scale Past Suite One',
+    description:
+      'The fixture pattern that stopped my Playwright suites becoming a pile of beforeEach blocks, and why teardown order matters more than setup.',
+  },
+  'copilot-and-azure-boards-mcp': {
+    title: 'GitHub Copilot + Azure Boards MCP in QA',
+    description:
+      'A practical look at AI-assisted test case ideation and MCP-driven defect reporting, including what failed and what I would do differently.',
+  },
+  'zero-dependency-playwright-summary-reporter': {
+    title: 'Building a Zero-Dependency Playwright Reporter',
+    description:
+      'Why I shipped a GitHub Actions summary reporter with no runtime dependencies, the design decisions that kept it that way, and what it looks like.',
+  },
+  'norway-iot-release-readiness': {
+    title: 'Release Readiness for a Maritime IoT Product',
+    description:
+      'Three production releases, zero rollbacks — what release readiness required on a smart-boat app with automatic Man Over Board alerting.',
+  },
+};
 
 /**
  * Pre-render every article at build time. The set is static — the
@@ -38,13 +91,21 @@ export async function generateMetadata({
     return { title: 'Article not found' };
   }
   const canonical = `${SITE_URL}/blog/${post.slug}`;
-  // The title is clamped to the 60-character SERP window and the
-  // description to the 135–158 window, so a long article title does
-  // not get cut mid-word in the search results.
-  const title = seoTitle(post.title);
-  const description = seoDescription(post.excerpt);
+
+  // The per-article title and description, falling back to the post's
+  // own headline and excerpt for an article that has not been given
+  // its own entry yet. The fallback is clamped rather than refused,
+  // because a new post is a content addition, not a copy bug.
+  const seo = ARTICLE_SEO[post.slug];
+  const title = seo
+    ? longFormTitle(seo.title).absolute
+    : seoTitle(post.title);
+  const description = seo
+    ? strictDescription(seo.description)
+    : seoDescription(post.excerpt);
+
   return {
-    title: seoMetadataTitle(post.title),
+    title: { absolute: title },
     description,
     alternates: routeAlternates(`/blog/${post.slug}`),
     // Built through the shared helper so the article keeps its social

@@ -2,12 +2,15 @@ import { describe, it, expect } from 'vitest';
 import {
   seoTitle,
   seoDescription,
+  longFormTitle,
+  strictDescription,
   escapedLength,
   MAX_TITLE_LENGTH,
   MAX_DESCRIPTION_LENGTH,
   MIN_TITLE_LENGTH,
   MIN_DESCRIPTION_LENGTH,
   SITE_NAME,
+  SHORT_BRAND_SUFFIX,
 } from './metadata';
 
 /**
@@ -147,12 +150,140 @@ describe('seoDescription', () => {
   });
 });
 
-describe('the window constants', () => {
-  it('are the documented SERP limits', () => {
+describe('the window constants', () => {  it('are the documented SERP limits', () => {
     expect(MAX_TITLE_LENGTH).toBe(60);
     expect(MIN_TITLE_LENGTH).toBe(45);
     expect(MIN_DESCRIPTION_LENGTH).toBe(135);
     expect(MAX_DESCRIPTION_LENGTH).toBe(158);
+  });
+});
+
+describe('longFormTitle', () => {
+  it('appends the short brand suffix', () => {
+    const title = longFormTitle('Playwright Fixtures That Scale Past Suite One');
+    expect(title.absolute).toBe(
+      `Playwright Fixtures That Scale Past Suite One${SHORT_BRAND_SUFFIX}`,
+    );
+  });
+
+  it('never truncates — it throws instead', () => {
+    // The whole point of this helper. A title that overruns the
+    // window is a copy bug in a hand-written string, and it fails the
+    // build rather than shipping a title that reads as broken.
+    expect(() =>
+      longFormTitle(
+        'GitHub Copilot + Azure Boards MCP: Where AI Actually Helps in QA',
+      ),
+    ).toThrow(/does not fit the 60-character window/);
+  });
+
+  it('rejects a title that is too short', () => {
+    expect(() => longFormTitle('Notes')).toThrow(
+      /under the 45-character floor/,
+    );
+  });
+
+  it('measures the escaped length, not the raw length', () => {
+    // "QA & Playwright" is 14 characters raw but 18 escaped, so a
+    // headline built on it has four fewer characters of budget than
+    // the raw count suggests.
+    const title = longFormTitle('Resume — Senior QA & Playwright Engineer');
+    expect(escapedLength(title.absolute)).toBeLessThanOrEqual(
+      MAX_TITLE_LENGTH,
+    );
+    expect(escapedLength(title.absolute)).toBeGreaterThanOrEqual(
+      MIN_TITLE_LENGTH,
+    );
+  });
+
+  it('keeps every shipped long-form title whole and in-window', () => {
+    // These are the exact headlines the article and case-study pages
+    // ship. If a copy edit breaks one of them, this fails.
+    const headlines = [
+      'QA Automation Case Studies & Test Automation',
+      'Resume — Senior QA & Playwright Engineer',
+      'QA Engineering Notes & Playwright Guides',
+      'End-to-End QA for the RS Sjoliv Member Portal',
+      'Norway Release Programme — 3 Production Releases',
+      'Multi-Industry QA — 4+ Concurrent Projects',
+      'Playwright Fixtures That Scale Past Suite One',
+      'GitHub Copilot + Azure Boards MCP in QA',
+      'Building a Zero-Dependency Playwright Reporter',
+      'Release Readiness for a Maritime IoT Product',
+    ];
+    for (const headline of headlines) {
+      const title = longFormTitle(headline).absolute;
+      expect(escapedLength(title)).toBeLessThanOrEqual(MAX_TITLE_LENGTH);
+      expect(escapedLength(title)).toBeGreaterThanOrEqual(MIN_TITLE_LENGTH);
+      // The headline survives whole — no cut, no dangling separator.
+      expect(title).toBe(`${headline}${SHORT_BRAND_SUFFIX}`);
+    }
+  });
+});
+
+describe('strictDescription', () => {
+  it('returns a description that is already in range', () => {
+    const text =
+      'Senior QA lead on a three-release programme for a Norway-based client, covering UAT coordination, client sign-off and release readiness.';
+    expect(strictDescription(text)).toBe(text);
+  });
+
+  it('throws rather than truncating an over-long description', () => {
+    expect(() =>
+      strictDescription(
+        'End-to-end QA for RS Sjoliv, the web-based member portal delivered for Redningsselskapet (the Norwegian Sea Rescue Society) — from requirement analysis to production release.',
+      ),
+    ).toThrow(/does not fit the 158-character window/);
+  });
+
+  it('throws rather than padding a short description', () => {
+    expect(() => strictDescription('Too short.')).toThrow(
+      /under the 135-character floor/,
+    );
+  });
+
+  it('requires the description to end on a full sentence', () => {
+    // The bug this prevents: a snippet that ends on a dangling
+    // preposition, mid-thought, with no period.
+    expect(() =>
+      strictDescription(
+        'Real QA case studies: Playwright automation, API and performance testing, and CI/CD delivery for clients across Norway, Canada and the US',
+      ),
+    ).toThrow(/must end on a full sentence/);
+  });
+
+  it('accepts a description ending in a question mark', () => {
+    const text =
+      'Looking for a QA engineer who can ship Playwright automation on day one? Here is what five years of production QA work looks like, written down.';
+    expect(strictDescription(text)).toBe(text);
+  });
+
+  it('throws on an empty description', () => {
+    expect(() => strictDescription('   ')).toThrow(/must not be empty/);
+  });
+
+  it('keeps every shipped description whole and in-window', () => {
+    const descriptions = [
+      'Real QA case studies: Playwright automation, API and performance testing, and CI/CD delivery for clients across Norway, Canada and the USA.',
+      'Resume of Md Salekin Newaz, Senior Software QA Engineer and ISTQB® Certified professional with 5+ years in Playwright, API and load testing.',
+      'Engineering notes on Playwright architecture, AI-driven QA, zero-dependency CI reporting and release readiness — written from the work itself.',
+      'End-to-end QA for RS Sjoliv, the member portal delivered for the Norwegian Sea Rescue Society, from requirement analysis to production release.',
+      'Senior QA lead on a three-release programme for a Norway-based client, covering UAT coordination, client sign-off and release readiness.',
+      'Senior QA across 4+ concurrent international projects in logistics, oil and gas, IoT, e-commerce and rideshare, on one shared QA architecture.',
+      'The fixture pattern that stopped my Playwright suites becoming a pile of beforeEach blocks, and why teardown order matters more than setup.',
+      'A practical look at AI-assisted test case ideation and MCP-driven defect reporting, including what failed and what I would do differently.',
+      'Why I shipped a GitHub Actions summary reporter with no runtime dependencies, the design decisions that kept it that way, and what it looks like.',
+      'Three production releases, zero rollbacks — what release readiness required on a smart-boat app with automatic Man Over Board alerting.',
+    ];
+    for (const description of descriptions) {
+      const result = strictDescription(description);
+      expect(escapedLength(result)).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+      expect(escapedLength(result)).toBeGreaterThanOrEqual(
+        MIN_DESCRIPTION_LENGTH,
+      );
+      // It ends on a full sentence.
+      expect(result).toMatch(/[.!?]$/);
+    }
   });
 });
 
