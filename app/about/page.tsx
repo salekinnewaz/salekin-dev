@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSiteSettings } from '@/lib/queries/site';
 import { SITE_URL } from '@/src/lib/site';
+import { routeAlternates } from '@/lib/seo/alternates';
+import { seoMetadataTitle, seoDescription } from '@/lib/seo/metadata';
+import { routeOpenGraph } from '@/lib/seo/open-graph';
 
 /**
  * About — standalone page. Strongest possible surface for the
@@ -15,29 +18,29 @@ import { SITE_URL } from '@/src/lib/site';
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { identity } = await getSiteSettings();
-  const siteUrl = SITE_URL;
+  const description = seoDescription(
+    `Learn about ${identity.siteTitle} — ISTQB® Certified Senior Software QA Engineer at Brain Station 23, specializing in Playwright automation and AI-driven QA.`,
+  );
   return {
-    title: `About ${identity.siteTitle} — Senior Software QA Engineer`,
-    description: `Learn about ${identity.siteTitle} — ISTQB® Certified Senior Software QA Engineer at Brain Station 23, specializing in Playwright automation and AI-driven QA.`,
-    alternates: {
-      canonical: `${siteUrl}/about`,
-    },
-    openGraph: {
-      type: 'profile',
+    title: seoMetadataTitle('About — Senior Software QA Engineer'),
+    description,
+    alternates: routeAlternates('/about'),
+    // The OpenGraph title is a social-card headline, not a search
+    // snippet, so it keeps the name in full. See lib/seo/open-graph.ts.
+    ...routeOpenGraph({
+      path: '/about',
       title: `About ${identity.siteTitle}`,
-      description: `Learn about ${identity.siteTitle} — ISTQB® Certified Senior Software QA Engineer at Brain Station 23, specializing in Playwright automation and AI-driven QA.`,
-      url: `${siteUrl}/about`,
-      images: [
-        {
-          url: '/opengraph-image',
-          width: 1200,
-          height: 630,
-          alt: `About ${identity.siteTitle}`,
-        },
-      ],
-    },
+      description,
+      type: 'profile',
+    }),
   };
 }
+
+// The page is built from the database-backed identity block, so it is
+// revalidated hourly and served from the edge cache rather than
+// re-rendered on every request. See lib/site/revalidate.ts for why the
+// window is one hour.
+export const revalidate = 3600;
 
 export default async function AboutPage() {
   const { identity } = await getSiteSettings();
@@ -52,8 +55,11 @@ export default async function AboutPage() {
     : [];
   const paragraphs = [greeting, ...bioParagraphs];
 
-  // WebPage JSON-LD specific to /about. Connects to the global #person
-  // and #website entities declared in the root layout.
+  // AboutPage JSON-LD specific to /about. Connects to the global
+  // #person and #website entities declared in the root layout's graph,
+  // and names the person as this page's `mainEntity` — an About page
+  // that is explicitly *about a person* is what a name-query search
+  // engine is looking for.
   const webPageJsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
@@ -63,6 +69,7 @@ export default async function AboutPage() {
     inLanguage: 'en',
     isPartOf: { '@id': `${siteUrl}/#website` },
     about: { '@id': `${siteUrl}/#person` },
+    mainEntity: { '@id': `${siteUrl}/#person` },
     description: `About ${identity.siteTitle} — Senior Software QA Engineer at Brain Station 23, ISTQB® Certified, specializing in Playwright automation and AI-driven QA.`,
   };
 

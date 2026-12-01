@@ -3,19 +3,26 @@ import Link from 'next/link';
 import { POSTS, POST_CATEGORIES } from '@/src/data/posts';
 import { BlogIndexClient } from '@/components/site/BlogIndexClient';
 import { SITE_URL } from '@/src/lib/site';
+import { routeAlternates } from '@/lib/seo/alternates';
+import { seoMetadataTitle, seoDescription } from '@/lib/seo/metadata';
+import { routeOpenGraph } from '@/lib/seo/open-graph';
+
+const BLOG_DESCRIPTION = seoDescription(
+  'Engineering notes on Playwright architecture, AI-assisted QA, zero-dependency CI reporting and release readiness — written from the work, not the theory.',
+);
 
 export const metadata: Metadata = {
-  title: 'Blog',
-  description:
-    'Engineering notes on Playwright architecture, AI-assisted QA, zero-dependency CI reporting and release readiness — written from the work, not the theory.',
-  alternates: { canonical: `${SITE_URL}/blog` },
-  openGraph: {
-    type: 'website',
-    title: 'Blog',
-    description:
-      'Engineering notes on Playwright architecture, AI-assisted QA, zero-dependency CI reporting and release readiness.',
-    url: `${SITE_URL}/blog`,
-  },
+  title: seoMetadataTitle('QA Engineering Notes & Playwright Guides'),
+  description: BLOG_DESCRIPTION,
+  alternates: routeAlternates('/blog'),
+  // Built through the shared helper so the route cannot lose the
+  // social card image — see lib/seo/open-graph.ts for why a page-level
+  // `openGraph` replaces the layout's block wholesale.
+  ...routeOpenGraph({
+    path: '/blog',
+    title: 'QA Engineering Notes & Playwright Guides',
+    description: BLOG_DESCRIPTION,
+  }),
 };
 
 /**
@@ -26,6 +33,11 @@ export const metadata: Metadata = {
  * The article grid itself is a client component so the category filter
  * can narrow the list without a round trip.
  */
+// The index lists the static post set, which only changes on deploy.
+// It is revalidated hourly like every other static page so the whole
+// site expires on the same schedule — see lib/site/revalidate.ts.
+export const revalidate = 3600;
+
 export default function BlogIndexPage() {
   const count = POSTS.length;
 
@@ -36,11 +48,22 @@ export default function BlogIndexPage() {
           <span className="eyebrow">Engineering notes</span>
           <span className="eyebrow__index">{count.toString().padStart(2, '0')}</span>
         </div>
-        <h1 className="heading-display heading-gradient text-5xl sm:text-6xl lg:text-7xl">
+        {/*
+          Decorative terminal command — see the note on the projects
+          index for why this is not the H1. The real heading below
+          carries the topic.
+        */}
+        <p
+          aria-hidden="true"
+          className="heading-display heading-gradient text-5xl sm:text-6xl lg:text-7xl"
+        >
           <span className="block font-mono text-accent-2">$</span>{' '}
           <span className="block">ls</span>{' '}
           <span className="block">./blog</span>{' '}
           <span className="block text-muted">--all</span>
+        </p>
+        <h1 className="heading-display heading-gradient text-4xl sm:text-5xl lg:text-6xl">
+          QA engineering notes and Playwright deep dives
         </h1>
         <p className="max-w-2xl text-base text-fg-2 sm:text-lg text-pretty">
           Long-form write-ups on the things that actually broke, and what
