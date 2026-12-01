@@ -59,6 +59,19 @@ export function Footer({ qaGate }: { qaGate: QaGateResult }) {
           >
             Blog
           </Link>
+          {/*
+            The full resume page. The button below opens the quick
+            preview modal; this is the standalone, indexable,
+            ATS-readable document — the one a recruiter can link to
+            and an applicant-tracking system can parse.
+          */}
+          <Link
+            href="/resume"
+            data-testid="footer-resume-link"
+            className="inline-flex min-h-8 items-center rounded-md px-2 transition-colors hover:text-[var(--color-accent)]"
+          >
+            Full resume
+          </Link>
           <a
             href={`mailto:${EMAIL}`}
             className="inline-flex min-h-8 items-center rounded-md px-2 transition-colors hover:text-[var(--color-accent)]"

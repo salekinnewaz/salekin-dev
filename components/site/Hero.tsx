@@ -15,7 +15,7 @@ import {
   HERO_PIPELINE,
 } from '@/src/data/hero';
 import { DEFAULT_PROFILE_IMAGE, type ProfileImageMode } from '@/lib/constants';
-import { trackResumeOpen } from '@/lib/analytics/events';
+import { trackResumeOpen, trackNpmPackageClick } from '@/lib/analytics/events';
 
 /**
  * Hero — the first fold.
@@ -148,6 +148,19 @@ export function Hero({
             fit it, matching the reference's two-line stack. Below the
             point where the first line no longer fits on its own, the
             break is released and the text reflows naturally.
+
+            The H1 carries the role and the stack, because this is the
+            single most important on-page text on the site: it is what
+            both a recruiter scanning the fold and a search engine
+            ranking the page read. "QA Engineer · Playwright · AI-driven
+            Testing" names the role and the two tools that distinguish
+            it, so the page matches both a title query and a tool
+            query.
+
+            The visual line break is preserved. The keyword line is a
+            screen-reader-friendly span inside the same H1 rather than a
+            separate element, so the document outline still has exactly
+            one H1.
           */}
           <h1 className="text-[clamp(2.1rem,3.2vw,3.3rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-[var(--color-fg)]">
             <span className="hero-line">
@@ -155,6 +168,10 @@ export function Hero({
             </span>{' '}
             <span className="hero-line hero-line-accent bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-accent-2)] bg-clip-text text-transparent">
               Reliable Software.
+            </span>
+            <span className="sr-only">
+              {' '}
+              — QA Engineer · Playwright · AI-driven Testing
             </span>
           </h1>
 
@@ -231,15 +248,54 @@ export function Hero({
               <span aria-hidden="true">▤</span>
               Resume Preview
             </button>
+            {/*
+              The full resume, as its own page.
+
+              The modal is a quick read; this is the document — a
+              standalone, indexable, ATS-readable URL that a recruiter
+              can open, that an applicant-tracking system can parse,
+              and that a search engine can rank for the name and role
+              queries. It is a separate link rather than a third
+              button in the CTA row, so the row stays at two
+              actions.
+            */}
+            <a
+              href="/resume"
+              data-testid="hero-resume-link"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-1 py-2.5 text-[0.85rem] font-medium text-[var(--color-muted)] transition-colors hover:text-[var(--color-accent)]"
+            >
+              Full resume <span aria-hidden="true">↗</span>
+            </a>
           </div>
 
-          {/* Status line */}
+          {/*
+            Status line — the name, the base, and the geo availability.
+
+            The third segment is the one that matters for discovery: it
+            states the regions this person can work in, in plain text,
+            directly in the first fold. A recruiter scanning the page
+            for "can this person work with my team" gets the answer
+            before scrolling, and a search engine gets the same signal
+            as crawlable text rather than as an inference from the
+            timezone.
+
+            The regions are the ones the verified engagements and the
+            client's own endorsements actually cover — Norway, Canada
+            and the USA, plus the EU and UK teams the UTC+6 overlap
+            reaches. Nothing here is aspirational.
+          */}
           <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-[var(--color-muted)]">
             <span className="text-[var(--color-fg-2)]">{name}</span>
             <span aria-hidden="true" className="text-[var(--color-fg-2)]/50">
               |
             </span>
             <span>{location}</span>
+            <span aria-hidden="true" className="text-[var(--color-fg-2)]/50">
+              |
+            </span>
+            <span data-testid="hero-geo-availability">
+              Available Globally Remote (EU · UK · US · Canada)
+            </span>
           </p>
         </div>
 
@@ -416,7 +472,9 @@ export function Hero({
       <div className="hero-metrics mt-10">
         <div className="hero-metrics-panel overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]">
           <dl className="grid grid-cols-2 divide-x divide-y divide-[var(--color-border)] sm:grid-cols-4 sm:divide-y-0">
-            {credibilityMetrics(new Date(), npmDownloads).map((metric) => (
+            {credibilityMetrics(new Date(), npmDownloads).map((metric) => {
+              const linkText = metric.link?.text;
+              return (
               <div
                 key={metric.label}
                 className="hero-metric flex items-start gap-3.5 px-4 py-5 sm:px-5"
@@ -456,9 +514,17 @@ export function Hero({
                         href={metric.link.href}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => {
+                          // Only the npm metric is a package link today;
+                          // the guard keeps a future non-npm metric from
+                          // being reported as a package click.
+                          if (metric.label === 'npm Downloads' && linkText) {
+                            trackNpmPackageClick(linkText, 'hero_metric');
+                          }
+                        }}
                         className="hero-metric-link group inline-flex min-w-0 max-w-full items-start gap-1 underline decoration-[var(--color-border)] underline-offset-2 transition-colors hover:text-[var(--color-fg-2)] hover:decoration-[var(--color-accent)]"
                       >
-                        <span className="min-w-0 break-all">{metric.link.text}</span>
+                        <span className="min-w-0 break-all">{linkText}</span>
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
                           viewBox="0 0 24 24"
@@ -488,7 +554,8 @@ export function Hero({
                   </dd>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </dl>
         </div>
       </div>
