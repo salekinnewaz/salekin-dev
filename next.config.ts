@@ -20,23 +20,37 @@ const securityHeaders = [
   // paths, so `script-src 'self'`, `connect-src 'self'` and
   // `img-src 'self'` permit them without loosening the policy.
   //
-  // Verified in a real browser (see the "Performance and caching"
-  // section of tests/portfolio.spec.ts): both scripts load with zero
-  // CSP violations. If you tighten these directives, re-run that check
-  // — the scripts will fail silently rather than throw.
+  // IMPORTANT — the dev exception. In development, both packages load
+  // their script from a REMOTE host instead of the first-party path:
+  // `https://va.vercel-scripts.com/v1/script.debug.js` and
+  // `.../v1/speed-insights/script.debug.js` (see the `getScriptSrc()`
+  // helper in each package — `isDevelopment()` short-circuits ahead of
+  // the basePath branch). Without that host in `script-src`, the
+  // browser blocks both scripts with a CSP violation and the local
+  // console logs "Failed to load script ... check if any ad blockers
+  // are enabled" — a message that sends you hunting for an ad blocker
+  // that is not there. The remote host is dev-only; production uses
+  // the same-origin path and needs no exception.
+  //
+  // Verified in a real browser (Chromium via Playwright) against both
+  // `next dev` and `next start`: zero CSP violations, both scripts
+  // load, zero request failures. If you tighten these directives,
+  // re-run that check — the scripts fail silently rather than throw.
   {
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
       isDev
-        ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+        ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com"
         : "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob:",
       // dev needs ws: for HMR socket; prod does not.
+      // The Vercel script host is also a dev-only connect target — the
+      // debug script beacons its metrics back to it.
       isDev
-        ? "connect-src 'self' ws: wss:"
+        ? "connect-src 'self' ws: wss: https://va.vercel-scripts.com"
         : "connect-src 'self'",
       "frame-ancestors 'none'",
       "base-uri 'self'",
@@ -68,9 +82,34 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '4mb',
     },
   },
-  // No URL redirects — `app/opengraph-image.tsx` is the single source
-  // of truth and is referenced directly from `metadata.openGraph.images`
-  // and `metadata.twitter.images` in `app/layout.tsx`.
+  // `/index` and `/index.html` are legacy entry points: they address
+  // the same document as `/`, and both used to return HTTP 200 with
+  // their own (duplicate) canonical. That is the classic duplicate-
+  // content split — the crawler sees two indexable URLs for one page
+  // and has to guess which one to keep.
+  //
+  // 308 is the right status here, not 301: the redirect is a permanent
+  // *relocation* of the URL, and 308 preserves the method and body
+  // semantics exactly, which matters because `/index` was the output of
+  // an earlier static export and may still be linked to from old
+  // bookmarks, Slack messages and indexers.
+  //
+  // `skipTrailingSlashRedirect` is left alone — Next's own trailing
+  // slash handling already normalises `/index/` and `//index`.
+  async redirects() {
+    return [
+      {
+        source: '/index',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/index.html',
+        destination: '/',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
