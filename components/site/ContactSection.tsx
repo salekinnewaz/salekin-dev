@@ -7,7 +7,7 @@ import { CopyButton } from './CopyButton';
 import { CONTACT_SERVICE_PILLS, SERVICE_PILL_LABELS } from '@/src/data/services';
 import { useSelectedService } from '@/lib/site/service-selection';
 import { DISCOVERY_CALL_URL } from '@/lib/constants';
-import { trackCalendlyClick, trackContactSubmit } from '@/lib/analytics/events';
+import { trackCalendlyClick, trackContactSubmit, trackNpmPackageClick } from '@/lib/analytics/events';
 
 /**
  * ContactSection — module 06.
@@ -340,6 +340,7 @@ export function ContactSection({ initialNow }: { initialNow?: string }) {
                   href={NPM}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackNpmPackageClick('playwright-summary-reporter', 'contact_social')}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] px-3 py-1.5 text-[0.78rem] font-medium text-[var(--color-fg)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
                 >
                   npm <span aria-hidden="true">↗</span>

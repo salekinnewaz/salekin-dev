@@ -25,6 +25,7 @@ const { ServicesSection } = await import('./ServicesSection');
 const { WorkSection } = await import('./WorkSection');
 const { ProjectCard } = await import('./ProjectCard');
 const { ContactSection } = await import('./ContactSection');
+const { ResumePrintButton } = await import('./ResumePrintButton');
 
 /** The Footer needs the quality-gate result shape. */
 const QA_GATE = {
@@ -100,6 +101,7 @@ describe('analytics wiring — high-intent actions', () => {
           slug: 'rs-sjoliv',
           title: 'RS Sjoliv',
           description: 'Member portal QA',
+          category: 'Maritime · Member Portal',
           techStack: ['Playwright'],
           imageUrl: null,
           publishedAt: null,
@@ -131,5 +133,35 @@ describe('analytics wiring — high-intent actions', () => {
       'contact_submit',
       expect.anything(),
     );
+  });
+
+  it('reports resume_print when the print button is clicked', () => {
+    // `window.print()` is not implemented in jsdom — stub it so the
+    // click reaches the handler without the environment throwing.
+    const print = vi
+      .spyOn(window, 'print')
+      .mockImplementation(() => undefined);
+
+    render(<ResumePrintButton />);
+
+    fireEvent.click(screen.getByRole('button', { name: /print/i }));
+
+    expect(track).toHaveBeenCalledWith('resume_print', {
+      source: 'resume_page',
+    });
+    expect(print).toHaveBeenCalled();
+
+    print.mockRestore();
+  });
+
+  it('reports npm_package_click when the contact npm link is clicked', () => {
+    render(<ContactSection />);
+
+    fireEvent.click(screen.getByRole('link', { name: /^npm/i }));
+
+    expect(track).toHaveBeenCalledWith('npm_package_click', {
+      package: 'playwright-summary-reporter',
+      source: 'contact_social',
+    });
   });
 });

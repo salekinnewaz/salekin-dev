@@ -19,8 +19,10 @@ vi.mock('@vercel/analytics', () => ({ track }));
 const {
   trackCalendlyClick,
   trackResumeOpen,
+  trackResumePrint,
   trackContactSubmit,
   trackCaseStudyOpen,
+  trackNpmPackageClick,
 } = await import('./events');
 
 beforeEach(() => {
@@ -58,19 +60,40 @@ describe('analytics events', () => {
     });
   });
 
+  it('reports a resume print with where it happened', () => {
+    trackResumePrint('resume_page');
+
+    expect(track).toHaveBeenCalledWith('resume_print', {
+      source: 'resume_page',
+    });
+  });
+
+  it('reports an npm package click with the package and the source', () => {
+    trackNpmPackageClick('playwright-summary-reporter', 'contact_social');
+
+    expect(track).toHaveBeenCalledWith('npm_package_click', {
+      package: 'playwright-summary-reporter',
+      source: 'contact_social',
+    });
+  });
+
   it('uses the exact event names the dashboard groups by', () => {
     // A rename here would orphan the dashboard's history, so the
     // names are pinned.
     trackCalendlyClick('services');
     trackResumeOpen('hero');
+    trackResumePrint('resume_page');
     trackContactSubmit('api-testing');
     trackCaseStudyOpen('rs-sjoliv', 'work_section');
+    trackNpmPackageClick('playwright-summary-reporter', 'hero_metric');
 
     expect(track.mock.calls.map((call) => call[0])).toEqual([
       'calendly_click',
       'resume_open',
+      'resume_print',
       'contact_submit',
       'case_study_open',
+      'npm_package_click',
     ]);
   });
 });

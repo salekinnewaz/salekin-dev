@@ -27,6 +27,34 @@ export function trackResumeOpen(source: string): void {
   track('resume_open', { source });
 }
 
+/**
+ * A visitor printed the resume or saved it to PDF.
+ *
+ * Separate from `resume_open` because the two answer different
+ * questions: `resume_open` measures how often the resume is *seen*,
+ * `resume_print` measures how often it is actually *taken away*. A
+ * recruiter printing the PDF is the strongest single intent signal
+ * on the site, so it gets its own event rather than being folded into
+ * an open count.
+ */
+export function trackResumePrint(source: string): void {
+  track('resume_print', { source });
+}
+
+/**
+ * A visitor clicked through to the npm package page.
+ *
+ * `package` names which package — the site publishes one today, but
+ * the helper is generic so a second package does not need a second
+ * event name (and orphan a dashboard series).
+ */
+export function trackNpmPackageClick(
+  packageName: string,
+  source: string,
+): void {
+  track('npm_package_click', { package: packageName, source });
+}
+
 /** A visitor submitted the contact form successfully. */
 export function trackContactSubmit(service: string): void {
   track('contact_submit', { service });

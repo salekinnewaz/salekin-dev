@@ -133,4 +133,34 @@ describe('env schema', () => {
       },
     );
   });
+
+  it('treats GOOGLE_SITE_VERIFICATION as optional', async () => {
+    // Unset must not break the boot — local and preview builds simply
+    // ship without the verification tag.
+    await withEnv(
+      {
+        NODE_ENV: 'development',
+        DATABASE_URL: 'file:./dev.db',
+        GOOGLE_SITE_VERIFICATION: undefined,
+      },
+      async () => {
+        const { env } = await import('./env');
+        expect(env.GOOGLE_SITE_VERIFICATION).toBeUndefined();
+      },
+    );
+  });
+
+  it('carries the Google Search Console token through', async () => {
+    await withEnv(
+      {
+        NODE_ENV: 'development',
+        DATABASE_URL: 'file:./dev.db',
+        GOOGLE_SITE_VERIFICATION: 'gsc-token-value',
+      },
+      async () => {
+        const { env } = await import('./env');
+        expect(env.GOOGLE_SITE_VERIFICATION).toBe('gsc-token-value');
+      },
+    );
+  });
 });
