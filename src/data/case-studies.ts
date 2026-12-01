@@ -472,3 +472,21 @@ export function getCaseStudyDetail(slug: string): CaseStudyDetail | undefined {
   const canonical = CASE_STUDY_SLUG_ALIASES[slug] ?? slug;
   return CASE_STUDY_DETAILS[canonical];
 }
+
+/**
+ * Resolve a static case-study slug to the database slug that
+ * `/projects/[slug]` actually serves.
+ *
+ * The static `CASE_STUDIES` array in `src/data/projects.ts` uses
+ * descriptive slugs (`norway-release-programme`), while the routes are
+ * keyed by the database slug (`client-norway-release`). A link built
+ * from the static slug 404s.
+ *
+ * Anything that emits a URL — the sitemap, `llms.txt`, the RSS feed —
+ * has to go through here, or it publishes a dead link. A dead link in
+ * a dossier whose entire purpose is to be read by a crawler is worse
+ * than no link at all: it tells the crawler the site is stale.
+ */
+export function resolveProjectSlug(slug: string): string {
+  return CASE_STUDY_SLUG_ALIASES[slug] ?? slug;
+}

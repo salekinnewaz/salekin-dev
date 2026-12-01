@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Rideshare app preview placeholder">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="RS Sjoliv member portal preview placeholder">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0b1020"/>
@@ -16,7 +16,7 @@
       <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.25"/>
       <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
     </radialGradient>
-    <pattern id="grid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+    <pattern id="grid" x="0" y1="0" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#a78bfa" stroke-opacity="0.06" stroke-width="1"/>
     </pattern>
   </defs>
@@ -25,58 +25,79 @@
   <rect width="800" height="600" fill="url(#bg)"/>
   <rect width="800" height="600" fill="url(#grid)"/>
 
-  <!-- Map area with route -->
+  <!-- Member portal panel -->
   <g transform="translate(40,40)">
     <rect width="720" height="380" rx="16" fill="#0d1020" stroke="#a78bfa" stroke-opacity="0.15"/>
-    <!-- Map roads -->
-    <path d="M 80 60 Q 200 100 280 180 T 480 320 L 640 340" fill="none" stroke="#a78bfa" stroke-opacity="0.4" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8"/>
-    <path d="M 60 200 Q 200 220 340 240 T 600 280" fill="none" stroke="#22d3ee" stroke-opacity="0.3" stroke-width="2"/>
-    <path d="M 100 320 L 200 280 L 300 340 L 420 300" fill="none" stroke="#a78bfa" stroke-opacity="0.25" stroke-width="2"/>
 
-    <!-- Map glow zones -->
-    <ellipse cx="200" cy="160" rx="120" ry="80" fill="url(#mapGlow)"/>
-    <ellipse cx="500" cy="280" rx="140" ry="100" fill="url(#mapGlow)"/>
+    <!-- Portal header bar -->
+    <rect x="24" y="24" width="672" height="56" rx="10" fill="#161a2e" fill-opacity="0.75" stroke="#a78bfa" stroke-opacity="0.12"/>
+    <circle cx="52" cy="52" r="13" fill="url(#accent)" fill-opacity="0.85"/>
+    <path d="M 46 52 L 51 57 L 59 46" fill="none" stroke="#0b1020" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="78" y="57" font-family="Inter,sans-serif" font-weight="600" font-size="16" fill="#e5e7eb">RS Sjoliv</text>
+    <rect x="168" y="40" width="132" height="24" rx="12" fill="#22d3ee" fill-opacity="0.12" stroke="#22d3ee" stroke-opacity="0.45"/>
+    <text x="234" y="56" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#22d3ee">MEMBER · ACTIVE</text>
 
-    <!-- Origin marker -->
-    <circle cx="100" cy="80" r="10" fill="#a78bfa"/>
-    <circle cx="100" cy="80" r="20" fill="none" stroke="#a78bfa" stroke-opacity="0.4" stroke-width="2"/>
+    <!-- Membership status panel -->
+    <rect x="24" y="100" width="330" height="130" rx="12" fill="url(#cardGrad)" stroke="#a78bfa" stroke-opacity="0.18"/>
+    <text x="44" y="130" font-family="ui-monospace,monospace" font-size="10" fill="#9ca3af" letter-spacing="1.5">MEMBERSHIP STATUS</text>
+    <text x="44" y="166" font-family="Inter,sans-serif" font-weight="600" font-size="26" fill="#e5e7eb">Active</text>
+    <text x="44" y="196" font-family="Inter,sans-serif" font-size="12" fill="#9ca3af">Renewal due 2026-04-30</text>
+    <rect x="44" y="206" width="250" height="6" rx="3" fill="#a78bfa" fill-opacity="0.18"/>
+    <rect x="44" y="206" width="196" height="6" rx="3" fill="url(#accent)"/>
 
-    <!-- Destination marker -->
-    <circle cx="600" cy="320" r="10" fill="#22d3ee"/>
-    <circle cx="600" cy="320" r="20" fill="none" stroke="#22d3ee" stroke-opacity="0.4" stroke-width="2"/>
-
-    <!-- Car icon mid-route -->
-    <g transform="translate(310,180)">
-      <circle r="14" fill="#0b1020" stroke="url(#accent)" stroke-width="2"/>
-      <path d="M -6 -2 L -4 -5 L 4 -5 L 6 -2 L 6 3 L 4 5 L -4 5 L -6 3 Z" fill="#a78bfa"/>
+    <!-- Dues & entitlements panel -->
+    <rect x="366" y="100" width="330" height="130" rx="12" fill="url(#cardGrad)" stroke="#22d3ee" stroke-opacity="0.18"/>
+    <text x="386" y="130" font-family="ui-monospace,monospace" font-size="10" fill="#9ca3af" letter-spacing="1.5">DUES &amp; ENTITLEMENTS</text>
+    <g transform="translate(386,148)">
+      <circle cx="9" cy="9" r="9" fill="#22d3ee" fill-opacity="0.18" stroke="#22d3ee" stroke-opacity="0.5"/>
+      <path d="M 5 9 L 8 12 L 13 6" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="28" y="13" font-family="Inter,sans-serif" font-size="12" fill="#e5e7eb">Dues paid — 2026</text>
+    </g>
+    <g transform="translate(386,178)">
+      <circle cx="9" cy="9" r="9" fill="#a78bfa" fill-opacity="0.18" stroke="#a78bfa" stroke-opacity="0.5"/>
+      <path d="M 5 9 L 8 12 L 13 6" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="28" y="13" font-family="Inter,sans-serif" font-size="12" fill="#e5e7eb">Rescue cover — active</text>
+    </g>
+    <g transform="translate(386,208)">
+      <circle cx="9" cy="9" r="9" fill="#22d3ee" fill-opacity="0.18" stroke="#22d3ee" stroke-opacity="0.5"/>
+      <path d="M 5 9 L 8 12 L 13 6" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="28" y="13" font-family="Inter,sans-serif" font-size="12" fill="#e5e7eb">Contact preferences on file</text>
     </g>
 
-    <!-- Map UI labels -->
-    <text x="100" y="55" font-family="ui-monospace,monospace" font-size="11" fill="#a78bfa" fill-opacity="0.8">PICKUP</text>
-    <text x="555" y="305" font-family="ui-monospace,monospace" font-size="11" fill="#22d3ee" fill-opacity="0.8">DROP-OFF</text>
+    <!-- Sign-in row -->
+    <g transform="translate(24,252)">
+      <rect width="672" height="104" rx="12" fill="#161a2e" fill-opacity="0.5" stroke="#a78bfa" stroke-opacity="0.1"/>
+      <text x="24" y="32" font-family="ui-monospace,monospace" font-size="10" fill="#9ca3af" letter-spacing="1.5">SIGN IN · MEMBERSHIP LOOKUP</text>
+      <rect x="24" y="46" width="300" height="38" rx="8" fill="#0d1020" stroke="#a78bfa" stroke-opacity="0.2"/>
+      <text x="40" y="70" font-family="ui-monospace,monospace" font-size="12" fill="#6b7280">member@redningsselskapet.no</text>
+      <rect x="336" y="46" width="132" height="38" rx="8" fill="#0d1020" stroke="#a78bfa" stroke-opacity="0.2"/>
+      <text x="352" y="70" font-family="ui-monospace,monospace" font-size="12" fill="#6b7280">••••••••</text>
+      <rect x="480" y="46" width="168" height="38" rx="8" fill="url(#accent)" fill-opacity="0.85"/>
+      <text x="564" y="70" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="13" fill="#0b1020">Sign in</text>
+    </g>
   </g>
 
   <!-- Bottom info card -->
   <g transform="translate(40,440)">
     <rect width="720" height="120" rx="14" fill="url(#cardGrad)" stroke="#a78bfa" stroke-opacity="0.2"/>
     <text x="24" y="42" font-family="Inter,sans-serif" font-weight="600" font-size="20" fill="#e5e7eb">RS Sjoliv</text>
-    <text x="24" y="66" font-family="Inter,sans-serif" font-size="13" fill="#9ca3af">Rideshare Platform · Web + Mobile</text>
+    <text x="24" y="66" font-family="Inter,sans-serif" font-size="13" fill="#9ca3af">Member Portal · Redningsselskapet</text>
 
     <!-- Mini stats -->
     <g transform="translate(420,30)">
       <rect width="80" height="60" rx="8" fill="#a78bfa" fill-opacity="0.08"/>
-      <text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="600" fill="#a78bfa">12</text>
-      <text x="40" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#9ca3af" letter-spacing="1">RELEASES</text>
+      <text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="600" fill="#a78bfa">100%</text>
+      <text x="40" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#9ca3af" letter-spacing="1">CONTRACT</text>
     </g>
     <g transform="translate(520,30)">
       <rect width="80" height="60" rx="8" fill="#22d3ee" fill-opacity="0.08"/>
-      <text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="600" fill="#22d3ee">340+</text>
-      <text x="40" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#9ca3af" letter-spacing="1">TEST CASES</text>
+      <text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="600" fill="#22d3ee">Sprint</text>
+      <text x="40" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#9ca3af" letter-spacing="1">REGRESSION</text>
     </g>
     <g transform="translate(620,30)">
       <rect width="80" height="60" rx="8" fill="#a78bfa" fill-opacity="0.08"/>
-      <text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="600" fill="#a78bfa">98%</text>
-      <text x="40" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#9ca3af" letter-spacing="1">COVERAGE</text>
+      <text x="40" y="28" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="600" fill="#a78bfa">100%</text>
+      <text x="40" y="48" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#9ca3af" letter-spacing="1">API COVER</text>
     </g>
   </g>
 </svg>

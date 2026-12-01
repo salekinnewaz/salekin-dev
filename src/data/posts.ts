@@ -184,7 +184,7 @@ test.describe('Checkout', () => {
     slug: 'copilot-and-azure-boards-mcp',
     title: 'GitHub Copilot + Azure Boards MCP: Where AI Actually Helps in QA',
     excerpt:
-      'A practical look at AI-assisted test case ideation and MCP-driven defect reporting — including the parts that did not work and why.',
+      'A practical look at AI-assisted test case ideation and MCP-driven defect reporting — including the parts that did not work, and what I would do differently.',
     category: 'ai-driven-qa',
     categoryLabel: 'AI-Driven QA',
     date: '2026-01-29',
@@ -307,7 +307,7 @@ await server.connect(new StdioServerTransport());`,
     slug: 'zero-dependency-playwright-summary-reporter',
     title: 'Building a Zero-Dependency Playwright Summary Reporter',
     excerpt:
-      'Why I shipped a GitHub Actions summary reporter with no runtime dependencies — and the design decisions that kept it that way.',
+      'Why I shipped a GitHub Actions summary reporter with no runtime dependencies — and the design decisions that kept it that way, plus what it looks like in a real CI log.',
     category: 'ci-cd',
     categoryLabel: 'CI/CD',
     date: '2025-12-11',

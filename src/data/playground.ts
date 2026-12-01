@@ -237,8 +237,8 @@ export const SLOWEST_SPECS = [
     duration: 3.0,
   },
   {
-    file: 'tests/booking.api.spec.ts',
-    title: 'RS Sjoliv availability',
+    file: 'tests/membership.api.spec.ts',
+    title: 'RS Sjoliv member status',
     duration: 2.4,
   },
   {

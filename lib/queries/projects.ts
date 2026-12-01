@@ -1,5 +1,6 @@
 import { db } from '../db';
 import type { Prisma } from '@prisma/client';
+import { withCanonicalIdentity, canonicalProjectBody } from '@/src/data/project-identity';
 
 /** Decoded tech-stack tag list. Stored as JSON in SQLite. */
 export type TechTag = string;
@@ -9,6 +10,8 @@ export type ProjectCard = {
   slug: string;
   title: string;
   description: string;
+  /** Industry / product category badge. Pinned in code for known slugs. */
+  category: string;
   imageUrl: string | null;
   techStack: TechTag[];
   publishedAt: Date | null;
@@ -50,13 +53,27 @@ type RawProject = {
 };
 
 function toCard(row: RawProject): ProjectCard {
-  return {
+  // The pinned identity in `src/data/project-identity.ts` wins over the
+  // stored row. A database seeded before the copy was corrected would
+  // otherwise serve the old wording forever — which is how RS Sjoliv
+  // ended up described as a "Rideshare Platform" on a site whose own
+  // testimonials call it a member portal.
+  const row_ = {
     id: row.id,
     slug: row.slug,
     title: row.title,
     description: row.description,
-    imageUrl: row.imageUrl,
     techStack: decodeTechStack(row.techStack),
+  };
+  const pinned = withCanonicalIdentity(row_);
+  return {
+    id: row_.id,
+    slug: row_.slug,
+    title: pinned.title,
+    description: pinned.description,
+    category: pinned.category,
+    imageUrl: row.imageUrl,
+    techStack: [...pinned.techStack],
     publishedAt: row.publishedAt,
   };
 }
@@ -64,7 +81,7 @@ function toCard(row: RawProject): ProjectCard {
 function toDetail(row: RawProject): ProjectDetail {
   return {
     ...toCard(row),
-    body: row.body ?? null,
+    body: canonicalProjectBody(row.slug, row.body ?? null),
     repoUrl: row.repoUrl ?? null,
     liveUrl: row.liveUrl ?? null,
     featured: row.featured ?? false,
@@ -99,6 +116,26 @@ export async function listPublishedProjects(): Promise<ProjectCard[]> {
     select: cardSelect,
   });
   return rows.map(toCard);
+}
+
+/**
+ * The sitemap's view of the published projects.
+ *
+ * The sitemap needs two things the card type does not carry: the
+ * slug (for the URL) and the row's own `updatedAt` (for `<lastmod>`).
+ * `updatedAt` is deliberately NOT added to `ProjectCard` — that type is
+ * rendered by the card components, and a timestamp they do not use
+ * would be a field every caller has to ignore.
+ */
+export async function listPublishedProjectsForSitemap(): Promise<
+  { slug: string; publishedAt: Date | null; updatedAt: Date }[]
+> {
+  const rows = await db.project.findMany({
+    where: { publishedAt: { not: null } },
+    orderBy: { publishedAt: 'desc' },
+    select: { slug: true, publishedAt: true, updatedAt: true },
+  });
+  return rows;
 }
 
 /** Featured + published, ordered by featuredOrder then newest. For the Home page. */
