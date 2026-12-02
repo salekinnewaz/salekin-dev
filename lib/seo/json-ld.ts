@@ -204,7 +204,20 @@ export function buildPersonNode(input: PersonNodeInput): JsonLdNode {
       addressLocality: locality || 'Dhaka',
       addressCountry: country || 'BD',
     },
-    areaServed: [...AREA_SERVED],
+    /*
+      No `areaServed` on the Person node.
+
+      Schema.org declares `areaServed` on ContactPoint, Demand,
+      FinancialIncentive, Offer, Organization and Service — not on
+      Person, which is a Thing rather than an Organization. A person
+      does not have a service area; the places he works in are stated
+      on the `Service` nodes, where the property is valid, and in the
+      description above.
+
+      The geographic coverage a recruiter needs — based in Dhaka,
+      working with teams in Norway, Canada, the US and the EU — is
+      carried by `address`, `description` and `worksFor` instead.
+    */
     knowsLanguage: ['English', 'Bengali'],
     worksFor: {
       '@type': 'Organization',
@@ -311,8 +324,17 @@ export function buildServicesNode(): JsonLdNode {
     name: 'QA engineering services',
     description:
       'Playwright E2E automation, AI-driven QA modernisation, API and load testing, and release readiness audits.',
-    provider: { '@id': PERSON_ID },
-    areaServed: [...AREA_SERVED],
+    /*
+      No `provider` or `areaServed` here.
+
+      An OfferCatalog is an ItemList, and Schema.org declares neither
+      property on ItemList — `provider` belongs to Action, CreativeWork,
+      Service and a handful of others; `areaServed` belongs to
+      ContactPoint, Demand, Offer, Organization and Service. Declaring
+      them on the catalog is a schema error, and the coverage
+      information they carried is already stated where it *is* valid:
+      on each `Offer` and on the `Service` it offers.
+    */
     itemListElement: SERVICES.map((service) => ({
       '@type': 'Offer',
       '@id': `${SITE_URL}/#service-${service.id}`,

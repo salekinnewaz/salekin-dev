@@ -20,7 +20,7 @@ import {
   strictDescription,
   seoTitle,
 } from '@/lib/seo/metadata';
-import { routeOpenGraph } from '@/lib/seo/open-graph';
+import { routeOpenGraph, OG_IMAGE } from '@/lib/seo/open-graph';
 
 type Params = { slug: string };
 
@@ -185,7 +185,15 @@ export default async function ProjectSlugPage({
         '@id': `${siteUrl}/projects/${project.slug}#article`,
         headline: project.title,
         description: project.description,
-        ...(project.imageUrl ? { image: project.imageUrl } : {}),
+        /*
+          `image` is what Google renders as the thumbnail on an
+          Article rich result. A case study without one is ineligible
+          for that treatment, so the site's own social card is used
+          whenever the project has no screenshot of its own — it is a
+          real, fetchable 1200x630 PNG, and it is the same image the
+          page already shares to LinkedIn and X.
+        */
+        image: project.imageUrl ?? `${siteUrl}${OG_IMAGE.url}`,
         ...(project.publishedAt
           ? { datePublished: new Date(project.publishedAt).toISOString() }
           : {}),

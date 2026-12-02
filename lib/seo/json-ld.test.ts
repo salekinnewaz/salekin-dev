@@ -67,12 +67,12 @@ describe('buildPersonNode', () => {
     expect(address.addressCountry).toBe('BD');
   });
 
-  it('covers the local and the international markets', () => {
-    const served = person.areaServed as string[];
-    expect(served).toContain('Bangladesh');
-    expect(served).toContain('Dhaka');
-    expect(served).toContain('Norway');
-    expect(served).toContain('Worldwide');
+  it('does not declare areaServed on the Person node', () => {
+    // Schema.org declares `areaServed` on ContactPoint, Demand,
+    // FinancialIncentive, Offer, Organization and Service — not on
+    // Person. Declaring it here is a schema error, so the coverage
+    // lives on the Service nodes instead (asserted below).
+    expect(person.areaServed).toBeUndefined();
   });
 
   it('declares the employer and the alma mater', () => {
@@ -233,7 +233,11 @@ describe('the site graph', () => {
   it('offers the QA services with the person as provider', () => {
     const services = buildServicesNode();
     expect(services['@id']).toBe(SERVICES_ID);
-    expect(services.provider).toEqual({ '@id': PERSON_ID });
+    // An OfferCatalog is an ItemList, and Schema.org declares neither
+    // `provider` nor `areaServed` on it. Both belong on the Service
+    // nodes, which is where they are asserted.
+    expect(services.provider).toBeUndefined();
+    expect(services.areaServed).toBeUndefined();
     const offers = services.itemListElement as Record<string, unknown>[];
     expect(offers.length).toBe(4);
     for (const offer of offers) {
@@ -241,6 +245,21 @@ describe('the site graph', () => {
       const item = offer.itemOffered as Record<string, unknown>;
       expect(item['@type']).toBe('Service');
       expect(item.provider).toEqual({ '@id': PERSON_ID });
+    }
+  });
+
+  it('states the service coverage on the Service nodes', () => {
+    // The geographic coverage that used to sit on the Person node and
+    // the OfferCatalog lives here, where `areaServed` is valid.
+    const services = buildServicesNode();
+    const offers = services.itemListElement as Record<string, unknown>[];
+    for (const offer of offers) {
+      const item = offer.itemOffered as Record<string, unknown>;
+      const served = item.areaServed as string[];
+      expect(served).toContain('Bangladesh');
+      expect(served).toContain('Dhaka');
+      expect(served).toContain('Norway');
+      expect(served).toContain('Worldwide');
     }
   });
 });

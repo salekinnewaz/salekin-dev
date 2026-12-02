@@ -19,7 +19,7 @@ import {
   seoTitle,
   seoDescription,
 } from '@/lib/seo/metadata';
-import { routeOpenGraph } from '@/lib/seo/open-graph';
+import { routeOpenGraph, OG_IMAGE } from '@/lib/seo/open-graph';
 
 type Params = { slug: string };
 
@@ -174,6 +174,18 @@ export default async function BlogPostPage({
     '@id': `${canonical}#article`,
     headline: post.title,
     description: post.excerpt,
+    /*
+      `image` is what Google renders as the thumbnail on an Article
+      rich result, and it is required for the article to be eligible
+      for that treatment at all. Posts do not carry their own cover
+      art yet, so the site's social card stands in — it is a real,
+      fetchable 1200x630 PNG and the same image the page already
+      shares to LinkedIn and X. When a post gains a `coverImage`, it
+      takes precedence.
+    */
+    image: post.coverImage
+      ? `${SITE_URL}${post.coverImage}`
+      : `${SITE_URL}${OG_IMAGE.url}`,
     datePublished: post.date,
     dateModified: post.date,
     mainEntityOfPage: canonical,
