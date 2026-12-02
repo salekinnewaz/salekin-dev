@@ -232,16 +232,55 @@ function normaliseDescription(description) {
   return description.slice(0, 300);
 }
 
+/**
+ * The number of times a rate-limited request is retried.
+ *
+ * dev.to throttles article writes aggressively — five posts in quick
+ * succession reliably trip a 429. The retries are what make a full
+ * publish run complete instead of leaving half the posts behind.
+ */
+const MAX_RETRIES = 5;
+
+/**
+ * How long to wait before the first retry. Each subsequent attempt
+ * doubles it: 1s, 2s, 4s, 8s, 16s.
+ */
+const RETRY_BASE_MS = 1000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function devtoFetch(path, { method = 'GET', body, apiKey } = {}) {
-  const res = await fetch(`${DEVTO_API}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/vnd.forem.api-v1',
-      'api-key': apiKey,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  // dev.to's write endpoints take the fields nested under an `article`
+  // key. A flat body comes back as
+  // 422 "article param must be a JSON object. You provided article as a
+  // NilClass" — on POST as well as PUT.
+  //
+  // GET takes no body, so it is left alone.
+  const payload =
+    body && method !== 'GET' ? { article: body } : body;
+
+  let res;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    res = await fetch(`${DEVTO_API}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/vnd.forem.api-v1',
+        'api-key': apiKey,
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+
+    // 429 means the throttle, not a bad request — retrying after a
+    // backoff is the right response. Any other status is the API's
+    // final answer.
+    if (res.status !== 429 || attempt === MAX_RETRIES) break;
+
+    const wait = RETRY_BASE_MS * 2 ** attempt;
+    console.log(`  … rate limited (429), retrying in ${wait / 1000}s…`);
+    await sleep(wait);
+  }
+
   const text = await res.text();
   let parsed;
   try {
@@ -370,12 +409,10 @@ async function main() {
         continue;
       }
 
-      // dev.to's update endpoint expects the fields wrapped in an
-      // `article` object — a flat body comes back as
-      // 422 "article param must be a JSON object".
+      // The `article` wrapper is applied by devtoFetch.
       const res = await devtoFetch(`/articles/${a.id}`, {
         method: 'PUT',
-        body: { article: { canonical_url: post.canonical } },
+        body: { canonical_url: post.canonical },
         apiKey,
       });
       if (res.status >= 200 && res.status < 300) {
@@ -433,10 +470,10 @@ async function main() {
 
     let res;
     if (match) {
-      // Same wrapping requirement as the canonical repair above.
+      // The `article` wrapper is applied by devtoFetch.
       res = await devtoFetch(`/articles/${match.id}`, {
         method: 'PUT',
-        body: { article: payload },
+        body: payload,
         apiKey,
       });
     } else {
