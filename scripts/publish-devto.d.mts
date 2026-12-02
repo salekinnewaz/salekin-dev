@@ -64,3 +64,25 @@ export function slugFromDevtoUrl(
  * underscore.
  */
 export function normaliseTags(rawTags: string | undefined | null): string[];
+
+/**
+ * A code fence that opened a block but was closed by a fence carrying an
+ * info string, which CommonMark does not allow on a closing fence.
+ */
+export type UnbalancedFence = {
+  /** 1-based line number of the offending closing fence. */
+  line: number;
+  /** 1-based line number of the fence that opened the block. */
+  opensAt: number;
+  /** Info string on the opening fence, if any. */
+  opensWith: string;
+  /** Info string on the closing fence — always non-empty. */
+  closesWith: string;
+};
+
+/**
+ * Find code fences that close a block while carrying an info string.
+ * dev.to's markdown renderer closes the block early in that case, which
+ * swallows the tables and prose that follow it.
+ */
+export function findUnbalancedFences(body: string): UnbalancedFence[];

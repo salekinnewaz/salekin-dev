@@ -254,8 +254,9 @@ describe('findUnbalancedFences', () => {
   it('reports the line numbers of both ends', () => {
     const problems = findUnbalancedFences('```text\nx\n```yaml\n');
     expect(problems).toHaveLength(1);
-    expect(problems[0].line).toBe(3);
-    expect(problems[0].opensAt).toBe(1);
+    const [problem] = problems;
+    expect(problem?.line).toBe(3);
+    expect(problem?.opensAt).toBe(1);
   });
 });
 
@@ -275,7 +276,9 @@ describe('the cross-post sources', () => {
     // string. dev.to rendered it as plain paragraph text and the rest
     // of the report as a code block, and nothing failed loudly.
     const raw = readFileSync(join(DIR, file), 'utf8');
-    const body = raw.slice(raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/)[0].length);
+    const frontmatter = raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
+    expect(frontmatter).not.toBeNull();
+    const body = raw.slice(frontmatter?.[0].length ?? 0);
     expect(findUnbalancedFences(body)).toEqual([]);
   });
 });
