@@ -297,17 +297,30 @@ async function main() {
   console.log(`Found ${posts.length} post(s) to publish.\n`);
 
   // Existing articles — the source of truth for "update vs create".
+  //
+  // The dry run fetches them too. It is a read-only request, and without
+  // it every post reports as CREATE, which hides the one thing a dry run
+  // exists to tell you: whether a run would update a live article or
+  // create a duplicate. It only needs the key when one is available —
+  // without a key the dry run still works, it just cannot see what is
+  // already published.
   let existing = [];
-  if (!dryRun) {
+  if (!dryRun || apiKey) {
     const res = await devtoFetch('/articles/me/all?per_page=1000', { apiKey });
     if (res.status !== 200) {
-      console.error(
-        `Failed to list existing articles (HTTP ${res.status}): ${JSON.stringify(res.body)}`,
+      if (!dryRun) {
+        console.error(
+          `Failed to list existing articles (HTTP ${res.status}): ${JSON.stringify(res.body)}`,
+        );
+        process.exit(1);
+      }
+      console.warn(
+        `Could not list existing articles (HTTP ${res.status}); the dry run cannot tell updates from creations.`,
       );
-      process.exit(1);
+    } else {
+      existing = res.body;
+      console.log(`dev.to currently has ${existing.length} existing article(s).\n`);
     }
-    existing = res.body;
-    console.log(`dev.to currently has ${existing.length} existing article(s).\n`);
   }
 
   // ---------------------------------------------------------------------
@@ -357,9 +370,12 @@ async function main() {
         continue;
       }
 
+      // dev.to's update endpoint expects the fields wrapped in an
+      // `article` object — a flat body comes back as
+      // 422 "article param must be a JSON object".
       const res = await devtoFetch(`/articles/${a.id}`, {
         method: 'PUT',
-        body: { canonical_url: post.canonical },
+        body: { article: { canonical_url: post.canonical } },
         apiKey,
       });
       if (res.status >= 200 && res.status < 300) {
@@ -391,6 +407,18 @@ async function main() {
     };
     if (post.series) payload.series = post.series;
 
+    // On an update, keep the article's current published state unless
+    // `--publish` was explicitly passed.
+    //
+    // Without this, a draft-mode run would flip an article that is
+    // already live back to a draft — silently unpublishing published
+    // content just because the script was re-run without a flag. An
+    // existing article that is already published stays published; one
+    // that is already a draft stays a draft.
+    if (match) {
+      payload.published = publish || Boolean(match.published);
+    }
+
     if (dryRun) {
       console.log(`--- DRY RUN: ${post.file}`);
       console.log(`    title:     ${post.title}`);
@@ -398,16 +426,17 @@ async function main() {
       console.log(`    tags:      ${post.tags.join(', ')}`);
       console.log(`    body:      ${post.body.length} chars`);
       console.log(`    action:    ${match ? `UPDATE id=${match.id}` : 'CREATE'}`);
-      console.log(`    published: ${publish}`);
+      console.log(`    published: ${payload.published}`);
       results.push({ ...post, action: match ? 'update' : 'create', id: match?.id });
       continue;
     }
 
     let res;
     if (match) {
+      // Same wrapping requirement as the canonical repair above.
       res = await devtoFetch(`/articles/${match.id}`, {
         method: 'PUT',
-        body: payload,
+        body: { article: payload },
         apiKey,
       });
     } else {
@@ -421,7 +450,12 @@ async function main() {
       );
       results.push({ ...post, action, id: res.body.id, url: res.body.url });
       // Track it so a later run in the same session sees it.
-      existing.push({ id: res.body.id, title: post.title, canonical_url: post.canonical });
+      existing.push({
+        id: res.body.id,
+        title: post.title,
+        canonical_url: post.canonical,
+        published: payload.published,
+      });
     } else {
       console.error(
         `✗ failed   ${post.slug} (HTTP ${res.status})\n    ${JSON.stringify(res.body)}`,
