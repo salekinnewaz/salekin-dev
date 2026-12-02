@@ -1,15 +1,25 @@
 #!/usr/bin/env node
 // scripts/indexnow-ping.mjs
 //
-// Pings IndexNow (api.indexnow.org) with the sitemap URLs after every
-// production build. IndexNow is supported by Bing, Yandex, and increasingly
-// by Google — it's the supported no-auth replacement for the long-dead
+// Pings IndexNow (api.indexnow.org) after every production build.
+// IndexNow is supported by Bing, Yandex and, increasingly, by Google —
+// it is the supported no-auth replacement for the long-dead
 // google.com/ping and bing.com/ping endpoints.
 //
-// Behavior:
-//   - VERCEL=1: pings the deployed site (env.SITE_URL or
-//     VERCEL_PROJECT_PRODUCTION_URL).
-//   - Otherwise: no-op (local builds don't trigger remote pings).
+// This is the build hook. It does one thing the manual script does
+// not: it no-ops unless the build is actually running on Vercel, so a
+// local `npm run build` never pings the production site.
+//
+//   - VERCEL=1: pings the deployed site.
+//   - Otherwise: no-op.
+//
+// The URL list, the key discovery and the API call all live in
+// scripts/ping-indexnow.mjs, which this delegates to. They used to be
+// two separate implementations, and the build-hook copy had drifted:
+// it pinged a hard-coded list that included `/#about` and `/#skills`
+// (section IDs that no longer exist on the homepage) and omitted
+// `/resume`, `/blog` and every article and case-study page. Two copies
+// of one job is how that happened, so there is now one.
 //
 // Required env:
 //   INDEXNOW_KEY — the 32-char hex key. The same key must be served at
@@ -18,81 +28,55 @@
 //
 // Spec: https://www.indexnow.org/key-explained
 
-import { setTimeout as delay } from 'node:timers/promises';
+import { spawn } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const HOST = process.env.VERCEL ? 'salekin-dev.vercel.app' : null;
-const BASE_URL = process.env.SITE_URL
-  ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ?? (HOST ? `https://${HOST}` : null);
-const KEY = process.env.INDEXNOW_KEY;
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 if (!process.env.VERCEL) {
   console.log('• indexnow-ping: skipped (not a Vercel build)');
   process.exit(0);
 }
 
-if (!BASE_URL) {
-  console.error('✗ indexnow-ping: no SITE_URL / VERCEL_PROJECT_PRODUCTION_URL set');
-  process.exit(0); // non-fatal — deploy should not fail on a ping
-}
-
-if (!KEY) {
-  console.error('✗ indexnow-ping: INDEXNOW_KEY is not set');
-  process.exit(0);
-}
-
-// Hard-coded sitemap URLs. We list the highest-priority pages explicitly
-// rather than fetching the sitemap so the ping is deterministic and the
-// script is independent of the build's runtime.
-const URL_LIST = [
-  `${BASE_URL}/`,
-  `${BASE_URL}/projects`,
-  `${BASE_URL}/about`,
-  `${BASE_URL}/#about`,
-  `${BASE_URL}/#experience`,
-  `${BASE_URL}/#skills`,
-  `${BASE_URL}/#contact`,
-];
-
-const payload = {
-  host: new URL(BASE_URL).host,
-  key: KEY,
-  keyLocation: `${BASE_URL}/${KEY}.txt`,
-  urlList: URL_LIST,
-};
-
-async function ping() {
-  console.log(`→ indexnow-ping: posting ${URL_LIST.length} URLs to api.indexnow.org`);
-  const res = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify(payload),
+/**
+ * Run the canonical ping script as a child process.
+ *
+ * A child process rather than an import, because that script runs its
+ * work at module top level and calls `process.exit` — importing it
+ * would exit this script too, before it could report the outcome.
+ */
+function runPing() {
+  return new Promise((resolve) => {
+    const child = spawn(
+      process.execPath,
+      [join(ROOT, 'scripts', 'ping-indexnow.mjs')],
+      {
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          // The build knows the deployment URL. The manual script
+          // defaults to the production host, which is right for a
+          // manual run and wrong for a preview deployment.
+          SITE_URL:
+            process.env.SITE_URL ??
+            (process.env.VERCEL_PROJECT_PRODUCTION_URL
+              ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+              : 'https://salekin-dev.vercel.app'),
+        },
+      },
+    );
+    child.on('close', (code) => resolve(code ?? 1));
+    child.on('error', () => resolve(1));
   });
-
-  // IndexNow response codes:
-  //   200 — URLs received
-  //   202 — URLs received, key not yet validated (will retry)
-  //   400 — bad request
-  //   403 — key not found at keyLocation
-  //   422 — urls don't belong to host
-  //   429 — too many requests
-  const body = await res.text();
-  if (res.ok) {
-    console.log(`✓ indexnow-ping: ${res.status} ${res.statusText} — ${body || '(no body)'}`);
-  } else {
-    console.error(`✗ indexnow-ping: ${res.status} ${res.statusText} — ${body}`);
-  }
 }
 
-// Retry up to 2 times on transient failure.
-for (let attempt = 1; attempt <= 3; attempt++) {
-  try {
-    await ping();
-    break;
-  } catch (err) {
-    console.error(`✗ indexnow-ping: attempt ${attempt} failed — ${err.message}`);
-    if (attempt < 3) {
-      await delay(2000 * attempt);
-    }
-  }
+const code = await runPing();
+
+// A failed ping must never fail the deployment. The site is already
+// built and the URLs will be crawled anyway; failing the build over a
+// notification would turn a non-event into a rollback.
+if (code !== 0) {
+  console.error('• indexnow-ping: the ping did not succeed (non-fatal)');
 }
+process.exit(0);
