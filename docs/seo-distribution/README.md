@@ -25,6 +25,34 @@ For the launch of the reporter playground itself — the LinkedIn post, the
 Reddit posts and the awesome-playwright PR entry — see
 [`../launch-pack/README.md`](../launch-pack/README.md).
 
+## Publishing the cross-posts
+
+Two publishers read the `devto-*.md` files in this directory. Both create
+drafts by default, so nothing goes live without a human reading it first.
+
+```bash
+# dev.to
+DEVTO_API_KEY=xxx npm run publish:devto
+
+# Hashnode
+HASHNODE_API_KEY=xxx HASHNODE_PUBLICATION_ID=yyy npm run publish:hashnode
+```
+
+Both accept `--publish` to go live immediately and `--dry-run` to see what
+would happen without writing anything.
+
+Hashnote's GraphQL API is served from `https://gql-beta.hashnode.com` — the
+older `gql.hashnode.com` no longer answers GraphQL at all. Every write
+mutation is gated on the publication having an active Pro plan; on a free
+publication the API returns `FORBIDDEN` with "Publication does not have an
+active Pro plan", and no amount of retrying changes that. The publisher
+reports it as such.
+
+Both publishers set the canonical URL on every post to the portfolio copy,
+never to the off-site copy. A self-referential canonical tells search
+engines that the syndicated version is the original, and the portfolio copy
+becomes the duplicate.
+
 ## dev.to frontmatter
 
 Each dev.to file carries the frontmatter dev.to expects, plus two fields it

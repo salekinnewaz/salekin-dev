@@ -31,6 +31,8 @@
     "qa:gate:report": "playwright show-report",
     "ping:indexnow": "node scripts/ping-indexnow.mjs",
     "publish:devto": "node scripts/publish-devto.mjs",
+    "publish:hashnode": "node scripts/publish-hashnode.mjs",
+    "seo:distribute": "node scripts/ping-indexnow.mjs && node scripts/verify-seo.mjs",
     "verify:seo": "node scripts/verify-seo.mjs"
   },
   "prisma": {
