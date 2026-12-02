@@ -99,11 +99,24 @@ export type Post = {
    * External links surfaced in the article's author block.
    */
   authorLinks?: readonly { label: string; href: string }[];
+  /**
+   * Marks the post as unpublished.
+   *
+   * A draft is written but not released: it does not appear in the blog
+   * index, the sitemap, the RSS feed, `llms.txt`, or the off-site
+   * cross-post publishers, and its article page returns a 404 so it
+   * cannot be reached by guessing the URL.
+   *
+   * `PUBLISHED_POSTS` is the list every published surface reads, so a
+   * draft is excluded everywhere at once rather than surfacing in
+   * whichever feed was not updated.
+   */
+  draft?: boolean;
 };
 
 /**
- * The 4 engineering notes. Order here is the order rendered in the
- * 2x2 grid and in the reader modal's "Next Article →" navigation.
+ * The engineering notes. Order here is the order rendered in the grid
+ * and in the reader modal's "Next Article →" navigation.
  */
 export const POSTS: readonly Post[] = [
   {
@@ -873,11 +886,389 @@ Please respond with a prioritised list of root causes and the exact code changes
       'Zero runtime dependencies is worth honouring — every consumer inherits the dependencies a reporter adds.',
     ],
   },
+  {
+    slug: 'playwright-ci-quality-gates-zero-rollback',
+    title: 'Playwright Quality Gates That Actually Block a Release',
+    excerpt:
+      'A CI pipeline that goes green is not the same as a pipeline that protects you. How I turned a Playwright suite into real release gates — and what it took to reach zero rollbacks.',
+    category: 'ci-cd',
+    categoryLabel: 'CI/CD',
+    date: '2026-11-24',
+    dateLabel: 'Nov 24, 2026',
+    readTime: 11,
+    serviceHint: 'ci-cd-pipeline',
+    draft: true,
+    sections: [
+      {
+        heading: 'A green build that protected nothing',
+        paragraphs: [
+          'The pipeline I inherited reported green on every merge. The badge was green, the deploy went out, and the release still went wrong — three times in one quarter. Nothing in the pipeline had failed, which is exactly the problem: the pipeline had no opinion.',
+          'The tests were not few. There were several hundred of them and they mostly passed. But "mostly passed" is not a gate. A pipeline that cannot say no is a report, not a gate, and the distinction matters more than the number of tests.',
+          'This is the article about turning that pipeline into something that can actually block a release, and the two things that had to change before it could.',
+        ],
+        bullets: [
+          'The suite passed, but nothing was allowed to fail on it — there was no branch protection on the check',
+          'Tests ran on every push to every branch, including draft branches, so the signal was diluted',
+          'A failure cost a developer the full CI duration before they saw it',
+          'The suite ran in one browser on one platform, so "green" meant very little',
+        ],
+      },
+      {
+        heading: 'Gate one: a failure must be able to block the merge',
+        paragraphs: [
+          'Before anything else, the check had to be attached to a rule that actually stops a merge. That is a repository setting, not a test, and it is where most pipelines fail silently — the suite is green enough, but nothing requires it.',
+          'The rule I wanted was specific: the Playwright check must pass before the pull request can be merged, and it must not be skippable by a maintainer clicking through. That last part is the uncomfortable bit. A gate that a maintainer can override is fine for a hotfix at 2am; it is not a gate for the other ninety-nine merges a week.',
+        ],
+        code: {
+          language: 'yaml',
+          filename: '.github/workflows/e2e.yml',
+          code: `name: e2e
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps \${matrix.browser}
+      - run: npx playwright test --project=\${matrix.browser}
+      - uses: slackapi/slack-github-action@v1
+        if: failure()
+        with:
+          payload: |
+            {
+              "text": "E2E failed on \${matrix.browser}: \${{ github.server_url }}/\${{ github.repository }}/actions/runs/\${{ github.run_id }}"
+            }`,
+        },
+        bullets: [
+          'The check runs on pull requests to `main` only — not on every push to every branch',
+          '`fail-fast: false` so one browser failing does not cancel the other; you want the full matrix',
+          'A hard `timeout-minutes` on the job, so a hung test run cannot sit in a queue for an hour',
+          'The reporter writes the triage summary, and the Slack step posts the link to the run',
+        ],
+      },
+      {
+        heading: 'Gate two: the suite has to be trustworthy before it can block anything',
+        paragraphs: [
+          'The second gate is less obvious, and it is the one that took longer. A blocking gate that is flaky is worse than no gate at all, because the team learns that red means "retry", and then the red genuinely stops meaning anything.',
+          'So before the suite was allowed to block, it had to become boring. Not fast — reliable is a different property from fast, and confusing the two is how teams end up with a gate that is quick and useless.',
+          'The work was mostly not in the tests. It was in three places: making failures deterministic, making the suite able to run in parallel without interfering with itself, and giving each failure a classification so a human could tell a product bug from an environment problem in one glance.',
+        ],
+        bullets: [
+          'Flaky tests were fixed or deleted, never retried into green — a quarantined test is a bug with extra steps',
+          'Each test provisions its own data; no test depends on another having run first',
+          'Timeouts were explicit per test, not a global default applied to every assertion',
+          'Failures were classified into categories so a signal failure could be dismissed without reading the log',
+        ],
+      },
+      {
+        heading: 'Making the gate fast enough to keep',
+        paragraphs: [
+          'A blocking gate has to return its verdict quickly. A twenty-minute wait is a twenty-minute wait in which a developer is blocked, and a blocked developer is a developer who starts merging around the gate rather than through it.',
+          'The single biggest win was not raw speed — it was running the suite in parallel shards, and splitting the run so the fast, high-signal tests finished first and reported immediately, while the slower end-to-end paths continued in the background.',
+          'That split gives two verdicts instead of one. A quick gate that blocks the obvious breakage, and a slower gate that blocks the subtler breakage. The quick one has to be trustworthy enough to block on its own, which is why it is a curated subset rather than a random sample.',
+        ],
+        code: {
+          language: 'yaml',
+          filename: '.github/workflows/e2e.yml (sharded)',
+          code: `jobs:
+  smoke:
+    # The quick gate. Runs the curated fast subset on every PR and
+    # blocks the merge on its own.
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx playwright test --project=chromium --grep @smoke
+
+  e2e:
+    # The slow gate. Sharded so each shard is a few minutes.
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx playwright test --project=chromium --shard=\${{ matrix.shard }}/4`,
+        },
+      },
+      {
+        heading: 'The part nobody expects: what the gate does about its own failures',
+        paragraphs: [
+          'The gate will eventually be wrong. An environment will break, a dependency will be flaky in a way you did not predict, and the pipeline will block a merge that should have gone through. When that happens, the correct response is a documented, fast, visible escape hatch — not a silent retry.',
+          'I settled on a two-layer model. The normal path is a hard block. The escape path is an explicit, audited override: a label on the pull request that a maintainer applies, which re-runs the job against a quarantined path and posts a comment saying who bypassed what and why.',
+          'The important property is that the escape hatch is loud. It appears in the pull request, it leaves a trail, and the metric I actually watch is not the pass rate — it is the *override* rate. An override rate that climbs tells you the gate is miscalibrated, and that is a signal worth more than a perfect green pipeline.',
+        ],
+        bullets: [
+          'Never a silent retry — a retry turns a real signal into a coin flip',
+          'The override is a labelled, commented, attributable action, not a button',
+          'Track override rate alongside pass rate; it measures whether the gate fits the team',
+          'A failing gate is a signal to fix the gate, not a reason to delete the gate',
+        ],
+      },
+      {
+        heading: 'What zero rollbacks actually required',
+        paragraphs: [
+          'The outcome of this work was not a faster pipeline. It was three releases in a row with no rollback, and — more usefully — a pipeline that had opinions.',
+          'The thing that changed most was cultural rather than technical. Once red meant something, people stopped shipping on a "probably fine" judgement, and started asking the pipeline instead. That is the actual return on a quality gate: not the blocked merges, but the merges that stopped happening by assumption.',
+          'If you are starting from a green-but-useless pipeline, the order I would use is: attach the check to a real branch rule, fix the flakiness, split the suite into a fast gate and a slow gate, and only then add the override escape hatch. Doing the override first trains everyone that red is negotiable, and that is a habit you cannot unlearn cheaply.',
+        ],
+      },
+    ],
+    takeaways: [
+      'A check that nothing depends on is a report, not a gate — branch protection is the part that actually blocks.',
+      'Fix flakiness before you let a suite block, or the team learns that red means retry.',
+      'Split the suite: a fast curated gate for immediate signal, a slow sharded gate for the deep paths.',
+      'A timeout on the job is not a nicety; a hung run otherwise burns the whole CI budget.',
+      'Make the override loud and attributable, and track the override rate — it tells you if the gate fits.',
+      'Zero rollbacks came from the team asking the pipeline instead of shipping on assumption.',
+    ],
+  },
+  {
+    slug: 'api-contract-and-k6-load-testing-playbook',
+    title: 'API Contract Testing and k6 Load Testing in One Pipeline',
+    excerpt:
+      'How I pair a consumer-driven contract check with a k6 load test so a breaking API change or a capacity regression is caught before release, not after.',
+    category: 'ci-cd',
+    categoryLabel: 'CI/CD',
+    date: '2026-11-10',
+    dateLabel: 'Nov 10, 2026',
+    readTime: 10,
+    serviceHint: 'performance-testing',
+    draft: true,
+    sections: [
+      {
+        heading: 'Two failures, one shape',
+        paragraphs: [
+          'A contract break and a capacity regression look nothing alike to a user, but they are the same kind of failure to a release process: a change that was fine in isolation and is not fine in combination.',
+          'The API team changed a field type. The field was optional in every test fixture, so nothing caught it — and the first consumer to read it crashed in production. Separately, a caching change took the service from three hundred to eleven hundred requests per second, and the p95 latency went from 40ms to 2.4s under the same load.',
+          'Both were caught after release in this case. This article is about the pipeline that catches them before.',
+        ],
+        bullets: [
+          'Contract breaks hide behind optional fields and untested default values',
+          'Capacity regressions hide behind load the staging environment never sees',
+          'Both are cheap to catch in CI and expensive to catch in production',
+        ],
+      },
+      {
+        heading: 'The contract half: check the producer against what consumers actually use',
+        paragraphs: [
+          'The mistake in most contract testing setups is testing the API against a document of what the API is supposed to be. That document is always slightly wrong, and it is wrong in the direction that hides breakage.',
+          'A consumer-driven contract records what each consumer actually depends on, and verifies the provider against those records. The consumer defines the contract, the provider is tested against it, and the provider publishes the contract it has agreed to.',
+          'The hard part is not the tooling, it is the discipline of not adding a field to the contract because "it might be useful". Every contract line is a promise to maintain, and a contract that promises everything promises nothing.',
+        ],
+        code: {
+          language: 'typescript',
+          filename: 'contracts/consumer.spec.ts',
+          code: `import { test, expect } from '@playwright/experimental-ct';
+import { pact } from '@pact-foundation/pact';
+import { orderService } from './order-service';
+
+// The consumer states what it depends on. Not what the API could
+// offer — what this client actually reads.
+pact.given('an order with a pending payment')
+  .uponReceiving('a GET request for /orders/42')
+  .willRespondWith({
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: {
+      id: pact.integer(42),
+      status: 'PENDING',
+      // The consumer reads this field. It is the whole reason
+      // this contract exists — if the type changes, this test fails
+      // in the provider's build, not in production.
+      total: pact.decimal(129.95),
+      currency: 'USD',
+    },
+  });
+
+test('the order page renders a pending order', async ({ page }) => {
+  await page.goto('/orders/42');
+  await expect(page.getByTestId('order-total')).toHaveText('$129.95');
+});`,
+        },
+        bullets: [
+          'The contract is written from the consumer\'s side, so it captures real usage rather than aspiration',
+          'Only the fields the consumer actually reads belong in the contract',
+          'A provider change that breaks a contract fails the provider\'s pipeline, not the consumer\'s',
+          'Contracts are versioned — a breaking change is a new version, never an in-place edit',
+        ],
+      },
+      {
+        heading: 'The load half: k6 measures what staging cannot',
+        paragraphs: [
+          'Staging has the wrong shape for a load test. It is smaller than production, its data volume is a fraction, and its dependencies are stubs or lower environments. A test that passes against staging tells you the code path works, not that it holds.',
+          'k6 is useful here because the test script is plain JavaScript, it runs fast, and the thresholds are declarative — you write down the number that matters and the test fails when the number is missed.',
+          'The most important decision is what the thresholds actually are. Latency percentiles beat averages, and the p95 at a stated concurrency is a contract you can hold a release to.',
+        ],
+        code: {
+          language: 'javascript',
+          filename: 'load/api.js',
+          code: `import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export const options = {
+  scenarios: {
+    steady: {
+      executor: 'ramping-vus',
+      startVUs: 0,
+      stages: [
+        { duration: '30s', target: 50 },
+        { duration: '1m', target: 50 },
+        { duration: '30s', target: 0 },
+      ],
+    },
+  },
+  thresholds: {
+    // A threshold is a contract the release is held to. p95, not
+    // the average — an average hides the tail that hurts users.
+    'http_req_duration{scenario:steady}': ['p(95)<400'],
+    'http_req_failed{scenario:steady}': ['rate<0.01'],
+    // The throughput the service has to sustain, asserted explicitly
+    // so a silent capacity drop cannot pass.
+    'http_reqs': ['count>20000'],
+  },
+};
+
+const BASE = __ENV.BASE_URL;
+
+export default function () {
+  const res = http.get(\`\${BASE}/api/orders/42\`, {
+    headers: { Authorization: \`Bearer \${__ENV.TOKEN}\` },
+  });
+  check(res, {
+    'status is 200': (r) => r.status === 200,
+    'body has total': (r) => r.body.includes('total'),
+  });
+  sleep(1);
+}`,
+        },
+        bullets: [
+          'Write the threshold before you write the test — a threshold chosen after seeing the result is not a threshold',
+          'p95, not average: the average hides exactly the tail that hurts',
+          'Assert the request count, so a run that quietly did nothing cannot pass',
+          'Run against an environment shaped like production, or the numbers are fiction',
+        ],
+      },
+      {
+        heading: 'Running both without making the pipeline unbearable',
+        paragraphs: [
+          'A load test in every pull request is a way to guarantee your pipeline gets ignored. The load test is slow, it is sensitive to noisy neighbours on shared runners, and its failure mode is often environmental rather than a real regression.',
+          'So it runs on a schedule and on the release branch, not on every push. The contract check runs on every pull request, because it is fast and deterministic — a contract break is a real break and should be caught at the moment the change is proposed.',
+          'The division of labour is the whole design. Fast deterministic checks gate every merge; slow environment-sensitive checks gate the release. Splitting by that line is what keeps both of them credible.',
+        ],
+        code: {
+          language: 'yaml',
+          filename: '.github/workflows/contract-and-load.yml',
+          code: `name: contract-and-load
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  contract:
+    # Fast and deterministic — runs on every PR.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run test:contract
+
+  load:
+    # Slow and environment-sensitive — runs on a schedule and on
+    # demand, never on every push.
+    if: github.event_name != 'pull_request'
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: k6 run --summary-export=load-summary.json load/api.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: k6-summary
+          path: load-summary.json`,
+        },
+      },
+      {
+        heading: 'Reading the results honestly',
+        paragraphs: [
+          'Both tools will lie to you if you let them. The contract test passes against a provider that has not deployed the change yet. The load test passes against an environment with a warm cache or a quiet neighbour.',
+          'The guard against the first is ordering: the contract verification must run against the branch under test, and a green contract check means nothing if it ran against production. The guard against the second is repeating — a load number that only holds once is a measurement of the noise.',
+          'And both need a human to be willing to read the output when it fails in a new way. A gate that produces a number is easy to trust blindly; the failure modes worth catching are often the ones that show up as a threshold that was crossed for the wrong reason.',
+        ],
+        bullets: [
+          'A contract check must run against the branch under test, never against production',
+          'A load number that holds once is a measurement of the noise — repeat it',
+          'Keep the raw summary as a build artifact so a failure can be compared against the previous run',
+          'If a threshold is routinely flaky, the threshold is wrong; fix it or delete it',
+        ],
+      },
+      {
+        heading: 'The takeaway',
+        paragraphs: [
+          'Contract testing and load testing look like separate disciplines and are bought for separate reasons, but they defend against the same failure: a change that is fine alone and broken in company. The contract check defends the shape of the interface; the load check defends its behaviour under pressure.',
+          'The pipeline shape that makes both work is unglamorous: run the fast deterministic one everywhere, run the slow sensitive one on a schedule and on the release branch, and keep the thresholds written down before the numbers are known.',
+        ],
+      },
+    ],
+    takeaways: [
+      'Test the provider against what consumers actually read, not against a spec that hides breakage.',
+      'A contract line is a maintenance promise — a contract that promises everything promises nothing.',
+      'p95 beats the average; the average hides exactly the tail that hurts users.',
+      'Assert the request count, so a load run that did nothing cannot pass.',
+      'Split by determinism: fast checks gate every merge, slow checks gate the release.',
+      'A green contract check against production proves nothing — run it against the branch.',
+    ],
+  },
 ] as const;
 
-/** Look up a post by slug. */
+/**
+ * The published notes — every post that is not a draft.
+ *
+ * This is the list every public surface reads: the blog index, the
+ * sitemap, the RSS feed, `llms.txt`, and the "Next Article" navigation.
+ * A draft is written but not released, so it must not appear in any of
+ * them, and it must not be reachable by guessing its URL.
+ */
+export const PUBLISHED_POSTS: readonly Post[] = POSTS.filter(
+  (p) => !p.draft,
+);
+
+/**
+ * Look up a post by slug.
+ *
+ * Drafts resolve to `undefined` rather than to the post itself. The
+ * article route turns that into a 404, which is what a draft needs: a
+ * published-looking URL for an unreleased article is a soft 404 that
+ * search engines index.
+ */
 export function getPost(slug: string): Post | undefined {
-  return POSTS.find((p) => p.slug === slug);
+  return PUBLISHED_POSTS.find((p) => p.slug === slug);
 }
 
 /**
@@ -885,7 +1276,7 @@ export function getPost(slug: string): Post | undefined {
  * the reader modal's "Next Article →" never dead-ends.
  */
 export function nextPost(slug: string): Post {
-  const idx = POSTS.findIndex((p) => p.slug === slug);
-  if (idx < 0) return POSTS[0]!;
-  return POSTS[(idx + 1) % POSTS.length]!;
+  const idx = PUBLISHED_POSTS.findIndex((p) => p.slug === slug);
+  if (idx < 0) return PUBLISHED_POSTS[0]!;
+  return PUBLISHED_POSTS[(idx + 1) % PUBLISHED_POSTS.length]!;
 }

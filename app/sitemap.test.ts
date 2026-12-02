@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { getContentDates } from '@/lib/queries/content-dates';
 import { routeAlternates } from '@/lib/seo/alternates';
 import sitemap from './sitemap';
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS, POSTS } from '@/src/data/posts';
 import { getTestDb } from '../tests/helpers/db';
 
 /**
@@ -90,7 +90,7 @@ describe('content dates', () => {
     // The expected value is derived from the post list rather than
     // hardcoded, so publishing a new post does not fail this test for
     // a reason that has nothing to do with what it guards.
-    const newest = POSTS.reduce(
+    const newest = PUBLISHED_POSTS.reduce(
       (latest, post) => (post.date > latest ? post.date : latest),
       '0000-00-00',
     );
@@ -127,7 +127,7 @@ describe('the sitemap', () => {
     }
 
     // Every post is listed.
-    for (const post of POSTS) {
+    for (const post of PUBLISHED_POSTS) {
       expect(urls).toContain(
         `https://salekin-dev.vercel.app/blog/${post.slug}`,
       );
@@ -178,7 +178,7 @@ describe('the sitemap', () => {
 
   it('dates each blog entry with its publication date', async () => {
     const entries = await sitemap();
-    for (const post of POSTS) {
+    for (const post of PUBLISHED_POSTS) {
       const entry = entries.find(
         (e) => e.url === `https://salekin-dev.vercel.app/blog/${post.slug}`,
       );
@@ -191,7 +191,7 @@ describe('the sitemap', () => {
     // The blog index is dated by the newest post. If the sitemap had
     // regressed to `new Date()` for every route, this would be
     // today's date instead.
-    const newest = POSTS.reduce(
+    const newest = PUBLISHED_POSTS.reduce(
       (latest, post) => (post.date > latest ? post.date : latest),
       '0000-00-00',
     );
@@ -200,5 +200,18 @@ describe('the sitemap', () => {
       (e) => e.url === 'https://salekin-dev.vercel.app/blog',
     );
     expect(dateOf(blog!).toISOString().slice(0, 10)).toBe(newest);
+  });
+
+  it('omits every draft post', async () => {
+    // A draft in the sitemap is a soft 404 to a search engine: the
+    // crawler fetches the URL, gets a 404, and learns that the site's
+    // URLs are unreliable. An unpublished page belongs nowhere a
+    // crawler can find it.
+    const urls = (await sitemap()).map((e) => e.url);
+    for (const post of POSTS.filter((p) => p.draft)) {
+      expect(urls).not.toContain(
+        `https://salekin-dev.vercel.app/blog/${post.slug}`,
+      );
+    }
   });
 });

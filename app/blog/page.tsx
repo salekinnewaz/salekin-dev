@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { POSTS, POST_CATEGORIES } from '@/src/data/posts';
+import { PUBLISHED_POSTS, POST_CATEGORIES } from '@/src/data/posts';
 import { BlogIndexClient } from '@/components/site/BlogIndexClient';
 import { SITE_URL } from '@/src/lib/site';
 import { routeAlternates } from '@/lib/seo/alternates';
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default function BlogIndexPage() {
-  const count = POSTS.length;
+  const count = PUBLISHED_POSTS.length;
 
   return (
     <div className="flex flex-col gap-12 pt-12 pb-20 sm:pt-16">
@@ -77,7 +77,7 @@ export default function BlogIndexPage() {
         </p>
       </header>
 
-      <BlogIndexClient posts={POSTS} categories={POST_CATEGORIES} />
+      <BlogIndexClient posts={PUBLISHED_POSTS} categories={POST_CATEGORIES} />
 
       <nav
         aria-label="Back to home"

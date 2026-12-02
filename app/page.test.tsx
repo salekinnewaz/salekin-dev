@@ -36,7 +36,7 @@ import { getSiteSettings } from '@/lib/queries/site';
 import { listExperiencesOrdered } from '@/lib/queries/experiences';
 import { listEducationOrdered } from '@/lib/queries/education';
 import { yearsOfExperienceLabel } from '@/src/data/experience';
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS } from '@/src/data/posts';
 import { FALLBACK_NPM_DOWNLOADS } from '@/lib/npm/github-stats';
 import HomePage from './page';
 
@@ -280,7 +280,7 @@ describe('HomePage', () => {
     // publishing a new note does not break this test for a reason
     // that has nothing to do with what it guards.
     const links = screen.getAllByRole('link', { name: /read article/i });
-    expect(links.length).toBe(POSTS.length);
+    expect(links.length).toBe(PUBLISHED_POSTS.length);
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^\/blog\/[a-z0-9-]+$/);
     }

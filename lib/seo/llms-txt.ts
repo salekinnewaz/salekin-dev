@@ -24,7 +24,7 @@
  */
 
 import { SITE_URL } from '@/src/lib/site';
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS } from '@/src/data/posts';
 import { CASE_STUDIES, OSS_SPOTLIGHT } from '@/src/data/projects';
 import { resolveProjectSlug } from '@/src/data/case-studies';
 import { SERVICES } from '@/src/data/services';
@@ -112,9 +112,9 @@ function linkTable(): { path: string; description: string }[] {
     })),
     {
       path: '/blog',
-      description: `Engineering notes index — ${POSTS.length} articles on Playwright, AI-driven QA, CI/CD and release strategy.`,
+      description: `Engineering notes index — ${PUBLISHED_POSTS.length} articles on Playwright, AI-driven QA, CI/CD and release strategy.`,
     },
-    ...POSTS.map((post) => ({
+    ...PUBLISHED_POSTS.map((post) => ({
       path: `/blog/${post.slug}`,
       description: `${post.title} — ${post.excerpt}`,
     })),
@@ -291,7 +291,7 @@ export function buildLlmsFullTxt(): string {
   // ── Articles ──────────────────────────────────────────────────────
   lines.push('## Engineering notes');
   lines.push('');
-  for (const post of POSTS) {
+  for (const post of PUBLISHED_POSTS) {
     lines.push(`### ${post.title}`);
     lines.push('');
     lines.push(`- URL: ${SITE_URL}/blog/${post.slug}`);

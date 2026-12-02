@@ -1,4 +1,4 @@
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS } from '@/src/data/posts';
 import { CASE_STUDIES, OSS_SPOTLIGHT } from '@/src/data/projects';
 import { resolveProjectSlug } from '@/src/data/case-studies';
 import { SITE_URL, SITE_NAME } from '@/src/lib/site';
@@ -89,7 +89,7 @@ const CASE_STUDY_DATES: Record<string, string> = {
  */
 function buildFeed(): string {
   const items: FeedItem[] = [
-    ...POSTS.map((post) => ({
+    ...PUBLISHED_POSTS.map((post) => ({
       title: post.title,
       link: `${SITE_URL}/blog/${post.slug}`,
       description: post.excerpt,

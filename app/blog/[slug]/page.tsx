@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { POSTS, getPost, nextPost } from '@/src/data/posts';
+import { PUBLISHED_POSTS, getPost, nextPost } from '@/src/data/posts';
 import {
   ArticleBody,
   ArticleTakeaways,
@@ -82,7 +82,7 @@ export const ARTICLE_SEO: Record<
  * blog is static HTML with no runtime cost.
  */
 export function generateStaticParams(): Params[] {
-  return POSTS.map((p) => ({ slug: p.slug }));
+  return PUBLISHED_POSTS.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({

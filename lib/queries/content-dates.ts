@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { listPublishedProjectsForSitemap } from './projects';
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS } from '@/src/data/posts';
 
 /**
  * When did this site's content actually last change?
@@ -86,7 +86,7 @@ export async function getContentDates(): Promise<ContentDates> {
     settings: settings?.updatedAt ?? null,
     experience: experience?.createdAt ?? null,
     projects: newest(projects.map((p) => p.updatedAt)),
-    posts: newest(POSTS.map((p) => new Date(p.date))),
+    posts: newest(PUBLISHED_POSTS.map((p) => new Date(p.date))),
   };
 }
 

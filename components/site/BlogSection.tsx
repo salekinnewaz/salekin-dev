@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { SectionHeader } from './SectionHeader';
 import { SpotlightCard } from './SpotlightCard';
 import {
-  POSTS,
+  PUBLISHED_POSTS,
   POST_CATEGORIES,
   type PostCategoryId,
 } from '@/src/data/posts';
@@ -27,7 +27,7 @@ export function BlogSection() {
 
   const visiblePosts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return POSTS.filter((post) => {
+    return PUBLISHED_POSTS.filter((post) => {
       if (category !== 'all' && post.category !== category) return false;
       if (!q) return true;
       return (
@@ -106,7 +106,7 @@ export function BlogSection() {
             </button>
           ))}
           <span className="ml-1 font-mono text-[0.68rem] text-[var(--color-muted)]">
-            {visiblePosts.length} of {POSTS.length}
+            {visiblePosts.length} of {PUBLISHED_POSTS.length}
           </span>
           <Link
             href="/blog"

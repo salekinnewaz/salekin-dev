@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/src/lib/site';
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS } from '@/src/data/posts';
 import { listPublishedProjectsForSitemap } from '@/lib/queries/projects';
 import { getContentDates } from '@/lib/queries/content-dates';
 
@@ -138,7 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly',
       priority: 0.7,
     },
-    ...POSTS.map((p) => ({
+    ...PUBLISHED_POSTS.map((p) => ({
       url: `${base}/blog/${p.slug}`,
       // The post's publication date — the same value its page publishes
       // as JSON-LD `datePublished` and `dateModified`.

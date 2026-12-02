@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildLlmsTxt, buildLlmsFullTxt } from './llms-txt';
-import { POSTS } from '@/src/data/posts';
+import { PUBLISHED_POSTS } from '@/src/data/posts';
 import { CASE_STUDIES } from '@/src/data/projects';
 import { resolveProjectSlug } from '@/src/data/case-studies';
 
@@ -81,7 +81,7 @@ describe('buildLlmsTxt', () => {
   });
 
   it('lists every engineering note', () => {
-    for (const post of POSTS) {
+    for (const post of PUBLISHED_POSTS) {
       expect(text).toContain(`/blog/${post.slug}`);
     }
   });
@@ -149,7 +149,7 @@ describe('buildLlmsFullTxt', () => {
   });
 
   it('includes every article summary', () => {
-    for (const post of POSTS) {
+    for (const post of PUBLISHED_POSTS) {
       expect(text).toContain(post.title);
       expect(text).toContain(post.excerpt);
     }

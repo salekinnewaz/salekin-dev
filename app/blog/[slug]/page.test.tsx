@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { POSTS, getPost } from '@/src/data/posts';
+import { PUBLISHED_POSTS, getPost } from '@/src/data/posts';
 import { escapedLength } from '@/lib/seo/metadata';
 import BlogPostPage, { generateStaticParams } from './page';
 
@@ -17,14 +17,14 @@ import BlogPostPage, { generateStaticParams } from './page';
 describe('/blog/[slug]', () => {
   it('pre-renders every post', () => {
     const params = generateStaticParams();
-    expect(params).toHaveLength(POSTS.length);
+    expect(params).toHaveLength(PUBLISHED_POSTS.length);
     expect(params.map((p) => p.slug).sort()).toEqual(
-      POSTS.map((p) => p.slug).sort(),
+      PUBLISHED_POSTS.map((p) => p.slug).sort(),
     );
   });
 
   it('renders the title, excerpt, date and reading time', async () => {
-    const post = POSTS[0]!;
+    const post = PUBLISHED_POSTS[0]!;
     const ui = await BlogPostPage({
       params: Promise.resolve({ slug: post.slug }),
     });
@@ -39,7 +39,7 @@ describe('/blog/[slug]', () => {
   });
 
   it('renders every section with an anchor id the TOC links to', async () => {
-    const post = POSTS[0]!;
+    const post = PUBLISHED_POSTS[0]!;
     const ui = await BlogPostPage({
       params: Promise.resolve({ slug: post.slug }),
     });
@@ -54,7 +54,7 @@ describe('/blog/[slug]', () => {
   });
 
   it('renders the share controls pointing at the canonical URL', async () => {
-    const post = POSTS[0]!;
+    const post = PUBLISHED_POSTS[0]!;
     const ui = await BlogPostPage({
       params: Promise.resolve({ slug: post.slug }),
     });
@@ -73,7 +73,7 @@ describe('/blog/[slug]', () => {
   });
 
   it('renders the key takeaways and a link to the next article', async () => {
-    const post = POSTS[0]!;
+    const post = PUBLISHED_POSTS[0]!;
     const ui = await BlogPostPage({
       params: Promise.resolve({ slug: post.slug }),
     });
@@ -101,7 +101,7 @@ describe('/blog/[slug]', () => {
 describe('/blog/[slug] metadata', () => {
   it('produces a canonical URL for each post', async () => {
     const { generateMetadata } = await import('./page');
-    for (const post of POSTS) {
+    for (const post of PUBLISHED_POSTS) {
       const meta = await generateMetadata({
         params: Promise.resolve({ slug: post.slug }),
       });
