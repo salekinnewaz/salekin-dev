@@ -17,7 +17,7 @@ the anchor text carries the same keywords everywhere so the signals agree.
 | `devto-playwright-fixtures-that-scale.md` | dev.to | Frontmatter is `published: false`. |
 | `devto-copilot-and-azure-boards-mcp.md` | dev.to | Frontmatter is `published: false`. |
 | `devto-norway-iot-release-readiness.md` | dev.to | Frontmatter is `published: false`. |
-| `github-profile-readme.md` | GitHub profile README | For `github.com/salekin-newaz`. |
+| `github-profile-readme.md` | GitHub profile README | For `github.com/salekinnewaz`. |
 | `linkedin-seo-copy.md` | LinkedIn profile | Headline, About, Featured links, keyword table. |
 | `npm-package-snippet.json` | `playwright-summary-reporter` repo | `homepage`, `author`, `keywords` fields. |
 
