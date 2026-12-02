@@ -121,6 +121,8 @@ jobs:
 
 Here is what a failing run renders. The alert card states the outcome, the health bar shows the mix, the KPI table carries the numbers, and the Mermaid chart gives the distribution in one glance.
 
+The report is Markdown that goes straight into the GitHub Actions job summary, so the raw output looks like this:
+
 ```markdown
 ## Playwright Test Summary
 
@@ -128,13 +130,16 @@ Here is what a failing run renders. The alert card states the outcome, the healt
 >
 > ### ❌ FAILED — 60% pass rate
 >
-> `🟩🟩🟩🟩🟩🟩🟥🟥🟥🟨⬜⬜` &nbsp; **Health Bar**
+> `🟩🟩🟩🟩🟩🟩🟥🟥🟥🟨⬜⬜` **Health Bar**
 >
-> ✅ **Passed:** 6 &nbsp;•&nbsp; ❌ **Failed:** 3 &nbsp;•&nbsp; ⚠️ **Flaky:** 1 &nbsp;•&nbsp; ⏭️ **Skipped:** 2
+> ✅ **Passed:** 6 • ❌ **Failed:** 3 • ⚠️ **Flaky:** 1 • ⏭️ **Skipped:** 2
 >
-> 📊 **Total:** 12 &nbsp;•&nbsp; ⏱️ **Duration:** 12.4s
+> 📊 **Total:** 12 • ⏱️ **Duration:** 12.4s
 >
 > ⏱️ **Timed Out:** 1 (counted within Failed)
+```
+
+The KPI table underneath it:
 
 | Metric | Value |
 | --- | --- |
@@ -146,6 +151,15 @@ Here is what a failing run renders. The alert card states the outcome, the healt
 | 🎯 Pass Rate | **60%** |
 | ⏱️ Duration | **12.4s** |
 
+And the failed tests, each with its project and the exact line to look at:
+
+| Type | Test | Project | Location | Error |
+| --- | --- | --- | --- | --- |
+| 🎯 Assertion | authentication › should reject invalid password | firefox | tests/auth/login.spec.ts:24 | Error: expect(received).toBe(expected) |
+| ⏱️ Timeout | payment › should validate expired card | chromium | tests/payment/card.spec.ts:55 | Error: Test timeout of 5000ms exceeded. |
+
+The Mermaid chart renders the distribution in one glance:
+
 ```mermaid
 pie showData
     title Test Results Distribution
@@ -153,14 +167,6 @@ pie showData
     "Failed" : 3
     "Flaky" : 1
     "Skipped" : 2
-```
-
-### ❌ Failed Tests
-
-| Type | Test | Project | Location | Error |
-| --- | --- | --- | --- | --- |
-| 🎯 Assertion | authentication › should reject invalid password | firefox | tests/auth/login.spec.ts:24 | Error: expect(received).toBe(expected) |
-| ⏱️ Timeout | payment › should validate expired card | chromium | tests/payment/card.spec.ts:55 | Error: Test timeout of 5000ms exceeded. |
 ```
 
 ## Failed Test Re-run Commands
@@ -199,9 +205,7 @@ For each failing test below:
 - **Retries:** 0
 - **Error:**
 
-```
 Error: expect(received).toBe(expected)
-```
 
 ---
 

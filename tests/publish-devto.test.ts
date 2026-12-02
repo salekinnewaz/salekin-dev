@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   findExistingArticle,
   findPostForArticle,
+  findUnbalancedFences,
   hasSelfReferentialCanonical,
   normaliseTags,
   slugFromDevtoUrl,
@@ -216,5 +219,63 @@ describe('normaliseTags', () => {
   it('returns an empty list for missing tags', () => {
     expect(normaliseTags(undefined)).toEqual([]);
     expect(normaliseTags('')).toEqual([]);
+  });
+});
+
+describe('findUnbalancedFences', () => {
+  it('finds nothing in a body whose fences pair up', () => {
+    expect(
+      findUnbalancedFences('```bash\nnpm test\n```\n\n```yaml\non: push\n```'),
+    ).toEqual([]);
+  });
+
+  it('flags a closing fence that carries an info string', () => {
+    // Under CommonMark the info string is only allowed on the opening
+    // fence, so ````mermaid` does not close the block. The block stays
+    // open and everything after it renders as code.
+    const problems = findUnbalancedFences(
+      '```markdown\n## Report\n\n```mermaid\npie showData\n```\n\nstill inside\n```',
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({
+      closesWith: 'mermaid',
+      opensWith: 'markdown',
+    });
+  });
+
+  it('finds nothing when a nested fence is properly indented', () => {
+    // A four-space-indented fence inside a list item is content, not a
+    // fence, so it does not close the outer block.
+    expect(
+      findUnbalancedFences('```markdown\n- item\n\n    ```mermaid\n    pie\n```'),
+    ).toEqual([]);
+  });
+
+  it('reports the line numbers of both ends', () => {
+    const problems = findUnbalancedFences('```text\nx\n```yaml\n');
+    expect(problems).toHaveLength(1);
+    expect(problems[0].line).toBe(3);
+    expect(problems[0].opensAt).toBe(1);
+  });
+});
+
+describe('the cross-post sources', () => {
+  const DIR = join(process.cwd(), 'docs', 'seo-distribution');
+  const files = readdirSync(DIR).filter(
+    (f) => f.startsWith('devto-') && f.endsWith('.md'),
+  );
+
+  it('has at least one cross-post to publish', () => {
+    expect(files.length).toBeGreaterThan(0);
+  });
+
+  it.each(files)('%s has balanced code fences', (file) => {
+    // The mermaid chart nested inside the "here is the report" sample
+    // was shipped once with a closing fence that carried an info
+    // string. dev.to rendered it as plain paragraph text and the rest
+    // of the report as a code block, and nothing failed loudly.
+    const raw = readFileSync(join(DIR, file), 'utf8');
+    const body = raw.slice(raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/)[0].length);
+    expect(findUnbalancedFences(body)).toEqual([]);
   });
 });

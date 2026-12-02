@@ -234,6 +234,68 @@ function normaliseTitle(title) {
 }
 
 /**
+ * Report the code fences in a markdown body that do not pair up.
+ *
+ * A fenced block whose *closing* fence carries an info string is not a
+ * closing fence under CommonMark — the info string is only allowed on
+ * the opening fence. GitHub's renderer applies that rule, and so does
+ * dev.to's, so a stray ```` ```mermaid ```` inside a block closes the
+ * block early and the rest of the sample report renders as loose text.
+ *
+ * The first defect this caught was the mermaid pie chart nested inside
+ * the "here is the report" markdown block: the chart's opening fence
+ * closed the outer block, and the outer block's real closing fence then
+ * opened a new one. The rendered article showed the chart as plain
+ * paragraph text and swallowed the rest of the report into a code block.
+ *
+ * @param {string} body the markdown body
+ * @returns {{ line: number; opensAt: number; opensWith: string; closesWith: string }[]}
+ */
+export function findUnbalancedFences(body) {
+  if (!body) return [];
+
+  const problems = [];
+  const lines = body.split('\n');
+  let open = null;
+
+  for (const [index, line] of lines.entries()) {
+    const match = /^(\s*)(`{3,})([^`]*)$/.exec(line);
+    if (!match) continue;
+
+    const [, indent, ticks, info] = match;
+    const hint = info.trim();
+
+    if (open === null) {
+      open = { line: index + 1, ticks: ticks.length, hint, indent: indent.length };
+      continue;
+    }
+
+    if (ticks.length < open.ticks) continue; // not long enough to close
+
+    // A closing fence may be indented up to three spaces. A fence
+    // indented further is content inside the block, so it neither opens
+    // nor closes anything.
+    if (indent.length > 3) continue;
+
+    if (hint !== '') {
+      // A closing fence with an info string. Under CommonMark this does
+      // not close the block, so the block stays open and the pairing is
+      // wrong either way.
+      problems.push({
+        line: index + 1,
+        opensAt: open.line,
+        opensWith: open.hint,
+        closesWith: hint,
+      });
+    }
+
+    open = null;
+  }
+
+  return problems;
+}
+
+/**
  * dev.to rejects a description longer than 300 characters.
  */
 function normaliseDescription(description) {
@@ -336,11 +398,38 @@ async function main() {
       description: normaliseDescription(data.description || ''),
       tags: normaliseTags(data.tags),
       canonical,
+      coverImage: data.cover_image || null,
       body: body.trim(),
     });
   }
 
   console.log(`Found ${posts.length} post(s) to publish.\n`);
+
+  // Unbalanced code fences.
+  //
+  // dev.to renders with CommonMark, where a closing fence may not carry
+  // an info string. A fence that does silently re-opens the block, and
+  // the article renders as loose prose — no error, just a broken post.
+  // The check runs before any write so the defect is caught here rather
+  // than on the published page.
+  let unbalanced = 0;
+  for (const post of posts) {
+    const problems = findUnbalancedFences(post.body);
+    for (const p of problems) {
+      console.error(
+        `✗ ${post.file}: unbalanced code fence at line ${p.line} ` +
+          `(closes the block opened at line ${p.opensAt} with \`\`\`${p.closesWith}; ` +
+          'a closing fence must not carry an info string)',
+      );
+    }
+    unbalanced += problems.length;
+  }
+  if (unbalanced > 0) {
+    console.error(
+      `\n${unbalanced} unbalanced code fence(s) found. Fix the source files and re-run.`,
+    );
+    process.exit(1);
+  }
 
   // Existing articles — the source of truth for "update vs create".
   //
@@ -449,6 +538,21 @@ async function main() {
       published: publish,
       canonical_url: post.canonical,
     };
+    // The cover image, when the source file names one.
+    //
+    // dev.to accepts `cover_image` as a URL. Sending it keeps the social
+    // card on the syndicated copy the same as the portfolio's, which is
+    // the point of a cross-post — the two should look like the same
+    // article wherever it is shared.
+    //
+    // Note that the API returns `cover_image: null` even on a 200 — it
+    // re-hosts the image and exposes the result as `social_image`, so
+    // the publisher cannot tell from the response whether the cover
+    // took. It is a write-only hint, which is why the article's own
+    // page is the only place to confirm it.
+    if (post.coverImage) {
+      payload.cover_image = post.coverImage;
+    }
     // No `series` field. dev.to's API v1 accepts the key and then drops
     // it — the article comes back with `series: undefined` whether the
     // value is a plain string or a nested object. Grouping the posts
@@ -472,6 +576,7 @@ async function main() {
       console.log(`    title:     ${post.title}`);
       console.log(`    canonical: ${post.canonical}`);
       console.log(`    tags:      ${post.tags.join(', ')}`);
+      console.log(`    cover:     ${post.coverImage ?? 'none'}`);
       console.log(`    body:      ${post.body.length} chars`);
       console.log(`    action:    ${match ? `UPDATE id=${match.id}` : 'CREATE'}`);
       console.log(`    published: ${payload.published}`);
