@@ -5,6 +5,9 @@ tags: playwright, testing, ci-cd, github-actions, typescript, qa-automation, dev
 published: false
 canonical_url: https://salekin-dev.vercel.app/blog/playwright-summary-reporter
 cover_image: https://salekin-dev.vercel.app/featured/playwright-summary-reporter.svg
+# dev.to's API v1 ignores the `series` field, so this is applied in the
+# dev.to editor (Settings -> the series dropdown on the article) rather
+# than by scripts/publish-devto.mjs.
 series: QA Engineering Notes
 ---
 

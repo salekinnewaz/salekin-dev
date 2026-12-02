@@ -4,6 +4,9 @@ description: "Why I shipped a GitHub Actions summary reporter with no runtime de
 tags: playwright, ci-cd, github-actions, testing, typescript, open-source, devops
 published: false
 canonical_url: https://salekin-dev.vercel.app/blog/zero-dependency-playwright-summary-reporter
+# dev.to's API v1 ignores the `series` field, so this is applied in the
+# dev.to editor (Settings -> the series dropdown on the article) rather
+# than by scripts/publish-devto.mjs.
 series: QA Engineering Notes
 ---
 

@@ -11,6 +11,7 @@ export type DevtoArticle = {
   title: string;
   canonical_url?: string | null;
   url?: string;
+  published?: boolean;
 };
 
 export type Post = {
@@ -55,3 +56,11 @@ export function slugFromDevtoUrl(
   url: string | undefined | null,
   knownSlugs?: string[],
 ): string | null;
+
+/**
+ * Normalise a comma-separated tag list into what dev.to accepts: at
+ * most four alphanumeric tags, each at most 30 characters. Separators
+ * are stripped because dev.to rejects a tag containing a hyphen or an
+ * underscore.
+ */
+export function normaliseTags(rawTags: string | undefined | null): string[];

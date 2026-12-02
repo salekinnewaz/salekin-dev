@@ -335,7 +335,6 @@ async function main() {
       title: normaliseTitle(data.title || slug),
       description: normaliseDescription(data.description || ''),
       tags: normaliseTags(data.tags),
-      series: data.series || undefined,
       canonical,
       body: body.trim(),
     });
@@ -450,7 +449,11 @@ async function main() {
       published: publish,
       canonical_url: post.canonical,
     };
-    if (post.series) payload.series = post.series;
+    // No `series` field. dev.to's API v1 accepts the key and then drops
+    // it — the article comes back with `series: undefined` whether the
+    // value is a plain string or a nested object. Grouping the posts
+    // into a dev.to series has to be done in the editor, so sending the
+    // field here would only look like it works.
 
     // On an update, keep the article's current published state unless
     // `--publish` was explicitly passed.

@@ -4,6 +4,9 @@ description: "A practical look at AI-assisted test case ideation and MCP-driven 
 tags: ai, llm, mcp, model-context-protocol, qa, test-automation, github-copilot
 published: false
 canonical_url: https://salekin-dev.vercel.app/blog/copilot-and-azure-boards-mcp
+# dev.to's API v1 ignores the `series` field, so this is applied in the
+# dev.to editor (Settings -> the series dropdown on the article) rather
+# than by scripts/publish-devto.mjs.
 series: QA Engineering Notes
 ---
 

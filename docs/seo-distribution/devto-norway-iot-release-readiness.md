@@ -4,6 +4,9 @@ description: "Three production releases, zero rollbacks — what release readine
 tags: qa-leadership, release-management, iot, test-strategy, quality-engineering, uat
 published: false
 canonical_url: https://salekin-dev.vercel.app/blog/norway-iot-release-readiness
+# dev.to's API v1 ignores the `series` field, so this is applied in the
+# dev.to editor (Settings -> the series dropdown on the article) rather
+# than by scripts/publish-devto.mjs.
 series: QA Engineering Notes
 ---
 
