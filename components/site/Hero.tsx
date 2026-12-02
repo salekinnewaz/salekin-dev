@@ -475,18 +475,33 @@ export function Hero({
             {credibilityMetrics(new Date(), npmDownloads).map((metric) => {
               const linkText = metric.link?.text;
               return (
+              /*
+                The `<dl>` structure is deliberate. A definition list
+                may only contain `<dt>`/`<dd>` groups, so each cell is
+                a `<div>` wrapper holding exactly one `<dt>` and one
+                `<dd>` — no other elements as direct children. The
+                earlier markup put the icon `<span>` and a nested
+                `<div>` beside the `<dt>`, which made the list
+                invalid and left every `<dt>`/`<dd>` without a
+                `<dl>` parent that screen readers could resolve.
+
+                The icon therefore lives inside the `<dt>`, which is
+                where it belongs semantically: it labels the value it
+                sits beside.
+              */
               <div
                 key={metric.label}
-                className="hero-metric flex items-start gap-3.5 px-4 py-5 sm:px-5"
+                className="hero-metric relative px-4 py-5 sm:px-5"
               >
-                <span className="hero-metric-icon">
-                  <MetricIconGlyph name={metric.icon} />
-                </span>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <dt className="hero-metric-value font-mono font-bold leading-none text-[var(--color-fg)]">
+                <dt className="hero-metric flex min-w-0 items-start gap-3.5">
+                  <span className="hero-metric-icon">
+                    <MetricIconGlyph name={metric.icon} />
+                  </span>
+                  <span className="hero-metric-value font-mono font-bold leading-none text-[var(--color-fg)]">
                     {metric.value}
-                  </dt>
-                  <dd className="flex flex-col gap-0.5">
+                  </span>
+                </dt>
+                <dd className="flex min-w-0 flex-col gap-0.5 pl-[calc(40px+0.875rem)]">
                     <span className="hero-metric-label leading-tight text-[var(--color-fg-2)]">
                       {metric.label}
                     </span>
@@ -552,7 +567,6 @@ export function Hero({
                       </span>
                     ) : null}
                   </dd>
-                </div>
               </div>
               );
             })}

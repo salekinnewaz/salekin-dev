@@ -114,7 +114,19 @@ export function Navbar() {
         <a
           href="#hero"
           className="group flex shrink-0 items-center gap-2.5"
-          aria-label="salekin.dev — home"
+          /*
+            No aria-label. The link's visible text is already its
+            name — "salekin.dev" — and the "SN" badge beside it is
+            aria-hidden, so assistive technology reads only the
+            visible wordmark.
+
+            An explicit aria-label was the problem, not the fix: the
+            rule is that the accessible name must *contain* the
+            visible text, so any label that does not reproduce
+            "salekin.dev" verbatim fails the check and breaks
+            voice-control users, who say what they see. Letting the
+            visible text be the name satisfies both.
+          */
         >
           <span
             aria-hidden="true"
@@ -225,6 +237,15 @@ export function Navbar() {
           open ? 'mb-2 max-h-[26rem] opacity-100' : 'max-h-0 opacity-0'
         }`}
         aria-hidden={!open}
+        /*
+          A closed drawer must not leave focusable links behind it.
+          `aria-hidden` alone hides the subtree from screen readers
+          but leaves its links in the tab order, so a keyboard user
+          tabs into an invisible menu. `inert` removes the subtree
+          from the tab order *and* from the accessibility tree, which
+          is exactly the behaviour a closed drawer needs.
+        */
+        inert={!open}
       >
         <ul className="flex flex-col p-2">
           {NAV_ITEMS.map((item, i) => {

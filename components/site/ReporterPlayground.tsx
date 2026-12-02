@@ -126,7 +126,26 @@ export function ReporterPlayground() {
               type="checkbox"
               checked={toggles[t.id]}
               onChange={() => toggle(t.id)}
-              className="h-3.5 w-3.5 shrink-0 accent-[var(--color-accent)]"
+              /*
+                The control is 24px — the minimum touch target — and
+                the tick is drawn smaller inside it with
+                `appearance-none`, so the hit area meets the guideline
+                while the visual weight stays close to the original
+                14px box. A CSS `scale` would shrink the hit area
+                along with the glyph, which defeats the purpose.
+
+                The checkmark is an inline SVG data URI because the
+                native control cannot be recoloured once
+                `appearance-none` removes it. It is applied only in
+                the checked state — otherwise the empty box would
+                show a tick too.
+              */
+              style={{
+                backgroundImage: toggles[t.id]
+                  ? `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E")`
+                  : undefined,
+              }}
+              className="h-6 w-6 shrink-0 cursor-pointer appearance-none rounded-[4px] border border-[var(--color-border-strong)] bg-transparent bg-[length:11px_11px] bg-center bg-no-repeat checked:border-[var(--color-accent)] checked:bg-[var(--color-accent)]"
             />
             <span className="font-mono text-[0.66rem] text-[var(--color-fg-2)]">
               {t.label}
