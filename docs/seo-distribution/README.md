@@ -21,6 +21,10 @@ the anchor text carries the same keywords everywhere so the signals agree.
 | `linkedin-seo-copy.md` | LinkedIn profile | Headline, About, Featured links, keyword table. |
 | `npm-package-snippet.json` | `playwright-summary-reporter` repo | `homepage`, `author`, `keywords` fields. |
 
+For the launch of the reporter playground itself — the LinkedIn post, the
+Reddit posts and the awesome-playwright PR entry — see
+[`../launch-pack/README.md`](../launch-pack/README.md).
+
 ## dev.to frontmatter
 
 Each dev.to file carries the frontmatter dev.to expects, plus two fields it
