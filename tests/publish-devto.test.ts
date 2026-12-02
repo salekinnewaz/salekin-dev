@@ -3,6 +3,7 @@ import {
   findExistingArticle,
   findPostForArticle,
   hasSelfReferentialCanonical,
+  normaliseTags,
   slugFromDevtoUrl,
 } from '../scripts/publish-devto.mjs';
 
@@ -177,5 +178,43 @@ describe('findPostForArticle', () => {
       url: 'https://dev.to/md_salekin_newaz/the-future-of-qa-engineers-4efo',
     };
     expect(findPostForArticle(POSTS, article)).toBeNull();
+  });
+});
+
+describe('normaliseTags', () => {
+  it('strips hyphens, because dev.to rejects non-alphanumeric tags', () => {
+    // A hyphen in a tag fails the whole article with
+    // 422 "Tag X contains non-alphanumeric or prohibited unicode
+    // characters" — dev.to's own articles use `githubactions`.
+    expect(normaliseTags('playwright,ci-cd,github-actions')).toEqual([
+      'playwright',
+      'cicd',
+      'githubactions',
+    ]);
+  });
+
+  it('strips underscores and other separators', () => {
+    expect(normaliseTags('test_automation,qa-leadership')).toEqual([
+      'testautomation',
+      'qaleadership',
+    ]);
+  });
+
+  it('caps the list at four tags', () => {
+    expect(
+      normaliseTags('one,two,three,four,five,six'),
+    ).toHaveLength(4);
+  });
+
+  it('drops empty tags', () => {
+    expect(normaliseTags('playwright, , ,testing')).toEqual([
+      'playwright',
+      'testing',
+    ]);
+  });
+
+  it('returns an empty list for missing tags', () => {
+    expect(normaliseTags(undefined)).toEqual([]);
+    expect(normaliseTags('')).toEqual([]);
   });
 });

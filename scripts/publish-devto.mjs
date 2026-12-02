@@ -207,12 +207,20 @@ function parseFrontmatter(raw) {
  * dev.to caps tags at 4 per article and each tag at 30 characters. Extra
  * tags are dropped rather than failing the request, because the API
  * rejects the whole payload for an over-long tag.
+ *
+ * dev.to also allows only alphanumeric tags — a hyphen or an underscore
+ * comes back as 422 "Tag X contains non-alphanumeric or prohibited
+ * unicode characters", and one bad tag fails the whole article. So
+ * `ci-cd` becomes `cicd` and `github-actions` becomes `githubactions`,
+ * which is the spelling dev.to's own articles use.
  */
-function normaliseTags(rawTags) {
+export function normaliseTags(rawTags) {
   if (!rawTags) return [];
   const list = rawTags
     .split(',')
     .map((t) => t.trim())
+    .filter(Boolean)
+    .map((t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ''))
     .filter(Boolean)
     .map((t) => t.slice(0, 30));
   return [...new Set(list)].slice(0, 4);
