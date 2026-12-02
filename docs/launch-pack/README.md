@@ -12,7 +12,7 @@ this directory has been posted — each one needs a human to paste it.
 | --- | --- | --- |
 | `linkedin-playground-launch.md` | LinkedIn | 8-line launch post + a one-week-later follow-up |
 | `reddit-playwright-post.md` | r/Playwright, r/QualityAssurance | Two separate posts, two different angles |
-| `awesome-playwright-pr-entry.md` | GitHub | **PR #305 is already open** — this is the entry it contains and how to amend it |
+| `awesome-playwright-pr-entry.md` | GitHub | **PR #305 is already open** — this is the entry it contains, an audit against the maintainers' own review criteria, and how to amend it |
 
 ## Before anything goes out
 
@@ -39,6 +39,7 @@ Every number in this pack was measured, not estimated:
 | Peer dependency | `@playwright/test >=1.40.0` | npm registry |
 | Packed size | 27,786 bytes (~27 KB) | tarball download |
 | Monthly npm downloads | 707 | npm downloads API |
+| Weekly npm downloads | 98 | npm downloads API, week of 2026-11-24 |
 | Node requirement | 18+ | package README |
 
 The one number deliberately **not** used: any claim about user count or
