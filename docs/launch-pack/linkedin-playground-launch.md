@@ -49,13 +49,38 @@ the reading is best:
 
 ## Before you post
 
-- [ ] Open https://salekin-dev.vercel.app in a private window and confirm the playground renders and the three scenario presets switch
-- [ ] Toggle each of the three switches and confirm the Markdown updates
-- [ ] Confirm the page loads with the tab selected to "Rendered PR Summary" so the screenshot is the rendered table, not raw Markdown
-- [ ] Take a screenshot of the playground panel for the post image — the rendered table is the whole argument
+The screenshot is already taken — it is in `assets/` next to this file. Two
+variants are there, because the two argue different things:
+
+| File | What it shows | When to use it |
+| --- | --- | --- |
+| `assets/playground-failure-classification.png` | The "API 500 Regression" scenario: failed counts per browser, and the failed specs with their errors | **Default.** An all-passing table is what any reporter produces; the failure case is where the classification and the error detail show up, which is the thing worth a click. |
+| `assets/playground-rendered-summary.png` | The "All Green" scenario: per-browser pass counts and durations | If the post should read as reassurance rather than as a debugging tool. |
+| `assets/playground-in-page-context.png` | The playground as it sits in the page, with the navigation bar above it | If the post should show that this is a real page on a real site rather than a detached screenshot. |
+
+The first two are captured on the "Rendered PR Summary" tab at 2x device
+pixel ratio, with the panel cropped to the playground. The third is a
+viewport shot at the same ratio, showing the playground in its section.
+
+- [x] Open https://salekin-dev.vercel.app in a private window and confirm the playground renders and the three scenario presets switch
+- [x] Toggle each of the three switches and confirm the Markdown updates
+- [x] Confirm the page loads with the tab selected to "Rendered PR Summary" so the screenshot is the rendered table, not raw Markdown
+- [x] Take a screenshot of the playground panel for the post image — the rendered table is the whole argument
 - [ ] Optionally append the npm link to line 7: `Try it in the playground: https://salekin-dev.vercel.app · npm: https://www.npmjs.com/package/playwright-summary-reporter`
-- [ ] Check the link preview card renders the site's OG image rather than a blank box
+- [x] Check the link preview card renders the site's OG image rather than a blank box
 - [ ] Post between 08:00 and 10:00 in the audience's timezone (Bangladesh and Norway overlap at 09:00–11:00 local Dhaka time)
+
+**Verified 2026-12-03 against the live site.** All three presets switch
+(`aria-pressed` moves correctly). All three toggles change the rendered
+output. The OG image resolves — HTTP 200, 370 KB, with an OG title and
+description set.
+
+One quirk worth knowing, because it looks like a bug and is not: the
+"Show AI Debug Prompt" toggle does nothing on the **All Green** scenario.
+That preset has no `aiDebugPrompt` in its data — there is no failure to
+prompt about — so the toggle has nothing to reveal. On the two failing
+presets it works, and the rendered summary grows from 497 to 1,476
+characters when it is on.
 
 ---
 
@@ -85,6 +110,6 @@ The write-up: https://salekin-dev.vercel.app/blog/zero-dependency-playwright-sum
 - **No "DM me for more."** Every version of that sentence converts a click into
   a private message, which is strictly worse than a click for this site. The
   whole point is that the portfolio is the landing page.
-- **No claim of a specific user count.** 707 monthly npm downloads is not a
+- **No claim of a specific user count.** 719 monthly npm downloads is not a
   number worth putting in a launch post, and a bigger-sounding one would be a
   lie. The features are the argument.

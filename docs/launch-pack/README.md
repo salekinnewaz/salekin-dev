@@ -18,14 +18,16 @@ this directory has been posted — each one needs a human to paste it.
 
 Three things are true of this pack:
 
-1. **The playground post needs a screenshot.** The rendered Markdown table in
-   the job summary is the whole argument, and a screenshot of it is worth more
-   than the copy.
+1. **The playground screenshot is done.** It is in
+   [`assets/`](assets/) — two variants, because the failing scenario argues
+   the feature better than the passing one. `linkedin-playground-launch.md`
+   says which to use.
 2. **The Reddit posts need the subreddits' rules read first.** Reddit blocks
    anonymous requests from this environment, so the rule pages could not be
    verified while writing. Both files open with the specific rules to check.
 3. **The awesome-playwright PR already exists** and is waiting on a maintainer
-   to approve its CI run. Do not open a second one — see the file.
+   to approve its CI run. Do not open a second one — see the file. A follow-up
+   comment was left on 2026-12-02; do not add another until there is a reply.
 
 ## Facts used across all three
 
@@ -38,12 +40,12 @@ Every number in this pack was measured, not estimated:
 | Runtime dependencies | none | npm registry — `dependencies` absent |
 | Peer dependency | `@playwright/test >=1.40.0` | npm registry |
 | Packed size | 27,786 bytes (~27 KB) | tarball download |
-| Monthly npm downloads | 707 | npm downloads API |
-| Weekly npm downloads | 98 | npm downloads API, week of 2026-11-24 |
+| Monthly npm downloads | 719 | npm downloads API, 2026-11-02 to 2026-12-01 |
+| Weekly npm downloads | 89 | npm downloads API, week of 2026-11-25 |
 | Node requirement | 18+ | package README |
 
 The one number deliberately **not** used: any claim about user count or
-adoption. 707 monthly downloads is not a figure worth putting in a launch
+adoption. 719 monthly downloads is not a figure worth putting in a launch
 post, and inflating it would be a lie.
 
 ## Publishing order

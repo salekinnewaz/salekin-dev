@@ -28,6 +28,14 @@ unpublishes an article by accident. To see the current state of each
 article, query dev.to — the file on disk is the source, not the record of
 what is live.
 
+**How to check whether an article is live.** The unauthenticated dev.to API
+does not include a `published` field in its response, so a script that
+tests `article.published` reads `undefined` and wrongly concludes the
+article is a draft. Check `published_at` instead, or check that the public
+URL returns 200 — dev.to serves drafts as 404. All five were confirmed live
+on 2026-12-03 this way: `published_at` set, public URL 200, and the
+`<link rel="canonical">` tag pointing at the portfolio copy.
+
 For the launch of the reporter playground itself — the LinkedIn post, the
 Reddit posts and the awesome-playwright PR entry — see
 [`../launch-pack/README.md`](../launch-pack/README.md).

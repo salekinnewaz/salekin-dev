@@ -82,6 +82,16 @@ jobs:
           ADMIN_PASSWORD: test-admin-pass-1234
           ADMIN_SESSION_SECRET: ci-build-session-secret-at-least-32-chars
 
+      - name: Verify launch-pack links
+        # The launch pack holds paste-ready copy for off-site channels. A
+        # dead link there does not fail a build — it fails in public,
+        # after the post is out. This checks the links before that.
+        #
+        # It hits the network, so it is deliberately `continue-on-error`:
+        # a flaky host or an outage must not block a deploy.
+        continue-on-error: true
+        run: pnpm verify:launch-links
+
       - name: Deploy to Vercel (production)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: pnpm exec vercel deploy --prod --yes --token "$VERCEL_TOKEN" --project prj_UejPnEPmnIel6eXz3HKsl6imzspm
