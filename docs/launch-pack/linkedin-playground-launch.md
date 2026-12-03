@@ -17,7 +17,7 @@ I built a Playwright reporter with zero runtime dependencies — and a playgroun
 
 Pick a CI scenario, toggle what the summary includes, and see the exact Markdown it writes to GITHUB_STEP_SUMMARY: health bar, KPI table, Mermaid pie chart, classified failures, a copy-ready re-run command, and an AI debugging prompt.
 
-Playwright Summary Reporter — v2.1.1, MIT, Node 18+, no dependencies to audit.
+Playwright Summary Reporter — v2.1.2, MIT, Node 18+, no dependencies to audit.
 
 Try it in the playground: https://salekin-dev.vercel.app
 ```
@@ -110,6 +110,6 @@ The write-up: https://salekin-dev.vercel.app/blog/zero-dependency-playwright-sum
 - **No "DM me for more."** Every version of that sentence converts a click into
   a private message, which is strictly worse than a click for this site. The
   whole point is that the portfolio is the landing page.
-- **No claim of a specific user count.** 719 monthly npm downloads is not a
+- **No claim of a specific user count.** 727 monthly npm downloads is not a
   number worth putting in a launch post, and a bigger-sounding one would be a
   lie. The features are the argument.

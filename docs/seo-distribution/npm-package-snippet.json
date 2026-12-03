@@ -1,7 +1,7 @@
 {
   "_comment": [
     "Paste-ready fields for the `playwright-summary-reporter` repo's package.json.",
-    "The package is published on npm as v2.1.1. These three fields are the",
+    "The package is published on npm as v2.1.2. These three fields are the",
     "ones that carry off-site SEO weight: `homepage` is what npm shows at the",
     "top of the package page and what Google indexes, `author` is rendered as a",
     "link back to the portfolio, and `keywords` feed npm's own search.",

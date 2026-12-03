@@ -77,7 +77,7 @@ Verified formatting and ordering against existing entries.
 ```
 
 Every claim in that description was verified against the live package
-(v2.1.1) on 2026-12-02:
+(v2.1.2) on 2026-12-03:
 
 | Claim | Verified |
 | --- | --- |
@@ -334,7 +334,7 @@ polite comment is normal practice and often gets a stalled PR picked up. It
 is low-risk and does not open anything new:
 
 ```markdown
-Hi — this is still relevant, and the package has since gone to v2.1.1 (the
+Hi — this is still relevant, and the package has since gone to v2.1.2 (the
 entry's description still matches the current behaviour). Happy to reword
 the entry or switch it to the npm link if that's more consistent with the
 rest of the section. Would welcome a review.

@@ -19,7 +19,7 @@ the anchor text carries the same keywords everywhere so the signals agree.
 | `devto-norway-iot-release-readiness.md` | dev.to | **Live** — article 5165189. |
 | `github-profile-readme.md` | GitHub profile README | **Live** — applied to `github.com/salekinnewaz`. |
 | `linkedin-seo-copy.md` | LinkedIn profile | Headline, About, Featured links, keyword table. Not yet applied. |
-| `npm-package-snippet.json` | `playwright-summary-reporter` repo | `homepage`, `author`, `keywords` fields. Committed in v2.1.2; live once v2.1.2 publishes. |
+| `npm-package-snippet.json` | `playwright-summary-reporter` repo | `homepage`, `author`, `keywords` fields. Committed in v2.1.2 and live — v2.1.2 is published. |
 
 The `devto-*.md` files keep `published: false` in their frontmatter on
 purpose. The publisher's `--publish` flag is what puts an article live; the
@@ -97,14 +97,10 @@ immediately if `published: true` is set when the draft is created.
 3. **LinkedIn — next.** The Featured links can point at the blog index or the
    individual posts. Point at the index first, then rotate to the individual
    posts over the following weeks. See `linkedin-seo-copy.md`.
-4. **npm — blocked on one registration.** The v2.1.2 bump carries the
-   `homepage` and `keywords` changes, and the CI workflow that publishes it
-   is now correct and verified — a live run confirms npm performs the OIDC
-   exchange and that npm rejects it with *"package not found"*, which is
-   npm's wording for "no Trusted Publisher matches this". All that is
-   left is registering the Trusted Publisher on npmjs.com, which needs a
-   logged-in browser session. See the launch
-   pack and the repo's publish workflow.
+4. **npm — done.** v2.1.2 is published (2026-12-03) through npm Trusted
+   Publishing (OIDC), with signed provenance. The `homepage` and `keywords`
+   changes the bump carried are live. The Trusted Publisher is registered
+   on npmjs.com and npm reports it as **Valid**.
 
 ## After publishing
 

@@ -35,17 +35,17 @@ Every number in this pack was measured, not estimated:
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| Package version | 2.1.1 | npm registry |
+| Package version | 2.1.2 | npm registry |
 | Licence | MIT | npm registry |
 | Runtime dependencies | none | npm registry — `dependencies` absent |
 | Peer dependency | `@playwright/test >=1.40.0` | npm registry |
 | Packed size | 27,786 bytes (~27 KB) | tarball download |
-| Monthly npm downloads | 719 | npm downloads API, 2026-11-02 to 2026-12-01 |
-| Weekly npm downloads | 89 | npm downloads API, week of 2026-11-25 |
+| Monthly npm downloads | 727 | npm downloads API, 2026-11-03 to 2026-12-02 |
+| Weekly npm downloads | 80 | npm downloads API, week of 2026-11-26 |
 | Node requirement | 18+ | package README |
 
 The one number deliberately **not** used: any claim about user count or
-adoption. 719 monthly downloads is not a figure worth putting in a launch
+adoption. 727 monthly downloads is not a figure worth putting in a launch
 post, and inflating it would be a lie.
 
 ## Publishing order
@@ -58,40 +58,32 @@ post, and inflating it would be a lie.
    It has been open since 2026-11-20; the only thing blocking it is a
    maintainer clicking "Approve and run workflows".
 
-## npm v2.1.2 — one registration away from live
+## npm v2.1.2 — live
 
-The publish workflow in the `playwright-summary-reporter` repo is correct
-and verified: a live run confirms npm performs its OIDC exchange and that
-npm rejects it with *"package not found"*, which is npm's wording for "no
-Trusted Publisher matches this". The CI side needs nothing further.
+**v2.1.2 is published.** It went out on 2026-12-03 through npm Trusted
+Publishing (OIDC), with a signed provenance statement. The Trusted
+Publisher is registered on npmjs.com and npm reports it as **Valid**:
 
-Register the Trusted Publisher, then re-push the tag:
-
-```bash
-# 1. Register it — needs a logged-in npm session and an interactive 2FA.
-#    The flag is --file (the workflow filename), not --workflow.
-npm trust github playwright-summary-reporter \
-  --file publish.yml \
-  --repo salekinnewaz/playwright-summary-reporter \
-  --allow-publish -y
-
-# 2. Re-push the tag to trigger the workflow.
-cd ../playwright-summary-reporter
-git tag -d v2.1.2 && git push origin :refs/tags/v2.1.2
-git tag v2.1.2 main && git push origin v2.1.2
+```
+salekinnewaz/playwright-summary-reporter
+publish.yml
+Permissions: npm publish, npm stage publish
 ```
 
-Or do step 1 in the npm web UI: the package page → *Settings* → Trusted
-Publisher → GitHub Actions → owner `md-salekin-newaz`, repo
-`playwright-summary-reporter`, workflow `publish.yml`, with **publish**
-enabled.
+Two names are easy to confuse here. The **npm account** is
+`md-salekin-newaz`; the **GitHub owner** entered in the trusted publisher
+form is `salekinnewaz`. The form asks for the GitHub owner, so entering
+the npm name produces a publisher that never matches an OIDC claim.
 
-The `npm trust` command builds the correct request and only fails at the
-final authentication step — it prints *"Two-factor authentication is
-required for this operation"* and then `401 Unauthorized ... "You must be
-logged in to publish packages."` The npm token in `~/.npmrc` is a
-2FA-bypass granular token, which cannot authorise this. It needs
-`npm login` first, or the web UI.
+The publish workflow is now also dispatchable by hand:
+
+```bash
+cd ../playwright-summary-reporter
+gh workflow run publish.yml --ref main
+```
+
+Use that to retry a publish — do not re-push an existing tag, because a
+tag push only fires the workflow when the tag *changes*.
 
 ## Sessions needed for LinkedIn and Reddit
 
@@ -106,9 +98,6 @@ logged-in session on that platform:
   Reddit also serves its rule pages as `403` to anything that is not a
   logged-in browser, so the rules in `reddit-playwright-post.md` have
   never been verified. Read them before posting.
-
-Note the npm owner is `md-salekin-newaz`, which is not the same as the
-GitHub username `salekinnewaz`.
 
 ## After publishing
 

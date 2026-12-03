@@ -253,7 +253,7 @@ onTestEnd(test: TestCase, result: TestResult): void {
 
 ## Future Improvements
 
-The package is at v2.1.1 on npm. The direction I want to take it is not more visual polish — it is more portability and more machine-readability.
+The package is at v2.1.2 on npm. The direction I want to take it is not more visual polish — it is more portability and more machine-readability.
 
 - A JSON output mode alongside the Markdown one, for pipelines that want to diff or gate on the result programmatically
 - Support for other CI providers that expose a step-summary equivalent
