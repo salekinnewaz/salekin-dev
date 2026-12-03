@@ -10,6 +10,7 @@ import {
 import { ReadingProgress } from '@/components/site/ReadingProgress';
 import { ShareButtons } from '@/components/site/ShareButtons';
 import { PostToc } from '@/components/site/PostToc';
+import { PostAuthorLinks } from '@/components/site/PostAuthorLinks';
 import { SITE_URL } from '@/src/lib/site';
 import { PERSON_REFERENCE, buildBreadcrumbNode } from '@/lib/seo/json-ld';
 import { routeAlternates } from '@/lib/seo/alternates';
@@ -252,6 +253,7 @@ export default async function BlogPostPage({
         >
           <ArticleBody post={post} />
           <ArticleTakeaways post={post} />
+          <PostAuthorLinks post={post} />
 
           {/* Next article */}
           <Link

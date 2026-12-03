@@ -130,6 +130,12 @@ export const POSTS: readonly Post[] = [
     dateLabel: 'Feb 18, 2026',
     readTime: 8,
     serviceHint: 'playwright-automation',
+    authorLinks: [
+      {
+        label: 'dev.to',
+        href: 'https://dev.to/md_salekin_newaz/playwright-fixtures-that-scale-past-the-first-suite-1741',
+      },
+    ],
     sections: [
       {
         heading: 'The problem with beforeEach',
@@ -234,6 +240,12 @@ test.describe('Checkout', () => {
     dateLabel: 'Jan 29, 2026',
     readTime: 9,
     serviceHint: 'ai-driven-qa',
+    authorLinks: [
+      {
+        label: 'dev.to',
+        href: 'https://dev.to/md_salekin_newaz/github-copilot-azure-boards-mcp-where-ai-actually-helps-in-qa-3cg2',
+      },
+    ],
     sections: [
       {
         heading: 'The honest starting point',
@@ -357,6 +369,12 @@ await server.connect(new StdioServerTransport());`,
     dateLabel: 'Dec 11, 2025',
     readTime: 7,
     serviceHint: 'playwright-automation',
+    authorLinks: [
+      {
+        label: 'dev.to',
+        href: 'https://dev.to/md_salekin_newaz/building-a-zero-dependency-playwright-summary-reporter-4cgc',
+      },
+    ],
     sections: [
       {
         heading: 'The problem: the summary is where nobody looks',
@@ -461,6 +479,12 @@ export default SummaryReporter;`,
     dateLabel: 'Nov 5, 2025',
     readTime: 10,
     serviceHint: 'release-qa-lead',
+    authorLinks: [
+      {
+        label: 'dev.to',
+        href: 'https://dev.to/md_salekin_newaz/release-readiness-for-iot-shipping-a-maritime-safety-product-2ipc',
+      },
+    ],
     sections: [
       {
         heading: 'Why release readiness is not a checklist',
@@ -577,6 +601,10 @@ test('raises a distress alert and cuts the engine on MOB', async ({ page, reques
       {
         label: 'npm',
         href: 'https://www.npmjs.com/package/playwright-summary-reporter',
+      },
+      {
+        label: 'dev.to',
+        href: 'https://dev.to/md_salekin_newaz/how-to-add-clean-markdown-test-summaries-to-playwright-github-actions-in-60-seconds-8kh',
       },
     ],
     sections: [

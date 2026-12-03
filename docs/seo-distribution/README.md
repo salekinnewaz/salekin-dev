@@ -12,14 +12,21 @@ the anchor text carries the same keywords everywhere so the signals agree.
 
 | File | Paste into | Notes |
 | --- | --- | --- |
-| `devto-playwright-summary-reporter.md` | dev.to | Newest post. Frontmatter is `published: false` — flip it to `true` when ready. |
-| `devto-zero-dependency-playwright-summary-reporter.md` | dev.to | Frontmatter is `published: false`. |
-| `devto-playwright-fixtures-that-scale.md` | dev.to | Frontmatter is `published: false`. |
-| `devto-copilot-and-azure-boards-mcp.md` | dev.to | Frontmatter is `published: false`. |
-| `devto-norway-iot-release-readiness.md` | dev.to | Frontmatter is `published: false`. |
-| `github-profile-readme.md` | GitHub profile README | For `github.com/salekinnewaz`. |
-| `linkedin-seo-copy.md` | LinkedIn profile | Headline, About, Featured links, keyword table. |
-| `npm-package-snippet.json` | `playwright-summary-reporter` repo | `homepage`, `author`, `keywords` fields. |
+| `devto-playwright-summary-reporter.md` | dev.to | **Live** — article 5074826. |
+| `devto-zero-dependency-playwright-summary-reporter.md` | dev.to | **Live** — article 5165191. |
+| `devto-playwright-fixtures-that-scale.md` | dev.to | **Live** — article 5165190. |
+| `devto-copilot-and-azure-boards-mcp.md` | dev.to | **Live** — article 5165188. |
+| `devto-norway-iot-release-readiness.md` | dev.to | **Live** — article 5165189. |
+| `github-profile-readme.md` | GitHub profile README | **Live** — applied to `github.com/salekinnewaz`. |
+| `linkedin-seo-copy.md` | LinkedIn profile | Headline, About, Featured links, keyword table. Not yet applied. |
+| `npm-package-snippet.json` | `playwright-summary-reporter` repo | `homepage`, `author`, `keywords` fields. Committed in v2.1.2; live once v2.1.2 publishes. |
+
+The `devto-*.md` files keep `published: false` in their frontmatter on
+purpose. The publisher's `--publish` flag is what puts an article live; the
+frontmatter stays `false` so that re-running the publisher never
+unpublishes an article by accident. To see the current state of each
+article, query dev.to — the file on disk is the source, not the record of
+what is live.
 
 For the launch of the reporter playground itself — the LinkedIn post, the
 Reddit posts and the awesome-playwright PR entry — see
@@ -75,25 +82,24 @@ immediately if `published: true` is set when the draft is created.
 
 ## Publishing order
 
-1. **dev.to first.** The posts reference the package and the portfolio, so
-   they are the strongest internal-link sources. Publish the newest post
-   first, then the others a few days apart — a burst of simultaneous posts
-   looks spammy, a staggered series looks like a publication.
-2. **GitHub profile README.** One edit to the profile README, so it is
+1. **dev.to — done.** All five cross-posts are live, each with a
+   `canonical_url` pointing at the portfolio copy.
+2. **GitHub profile README — done.** One edit to the profile README, so it is
    independently reachable — it is not a separate post.
-3. **LinkedIn.** The Featured links can point at the blog index or the
+3. **LinkedIn — next.** The Featured links can point at the blog index or the
    individual posts. Point at the index first, then rotate to the individual
-   posts over the following weeks.
-4. **npm.** Requires a version bump and publish, so it goes last — but it is
-   the one with the longest shelf life.
+   posts over the following weeks. See `linkedin-seo-copy.md`.
+4. **npm — blocked.** The v2.1.2 bump carries the `homepage` and `keywords`
+   changes, but the publish needs an npm Trusted Publisher. See the launch
+   pack and the repo's publish workflow.
 
 ## After publishing
 
 The site's own sitemap does not list the off-site copies, and should not —
 `sitemap.xml` is for canonical URLs the site owns. But the off-site copies
-should be discoverable from the site. Once the dev.to posts are live, add
-them to the blog article's author block or a "Further reading" section so
-the link is reciprocal.
+should be discoverable from the site. Now that the dev.to posts are live,
+add them to the blog article's author block or a "Further reading" section
+so the link is reciprocal.
 
 Re-run `npm run verify:seo` after any change to the site itself. The
 off-site copies are outside its scope, but a broken link from one of them
