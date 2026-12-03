@@ -97,8 +97,13 @@ immediately if `published: true` is set when the draft is created.
 3. **LinkedIn — next.** The Featured links can point at the blog index or the
    individual posts. Point at the index first, then rotate to the individual
    posts over the following weeks. See `linkedin-seo-copy.md`.
-4. **npm — blocked.** The v2.1.2 bump carries the `homepage` and `keywords`
-   changes, but the publish needs an npm Trusted Publisher. See the launch
+4. **npm — blocked on one registration.** The v2.1.2 bump carries the
+   `homepage` and `keywords` changes, and the CI workflow that publishes it
+   is now correct and verified — a live run confirms npm performs the OIDC
+   exchange and that npm rejects it with *"package not found"*, which is
+   npm's wording for "no Trusted Publisher matches this". All that is
+   left is registering the Trusted Publisher on npmjs.com, which needs a
+   logged-in browser session. See the launch
    pack and the repo's publish workflow.
 
 ## After publishing

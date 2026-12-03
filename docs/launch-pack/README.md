@@ -58,9 +58,64 @@ post, and inflating it would be a lie.
    It has been open since 2026-11-20; the only thing blocking it is a
    maintainer clicking "Approve and run workflows".
 
+## npm v2.1.2 — one registration away from live
+
+The publish workflow in the `playwright-summary-reporter` repo is correct
+and verified: a live run confirms npm performs its OIDC exchange and that
+npm rejects it with *"package not found"*, which is npm's wording for "no
+Trusted Publisher matches this". The CI side needs nothing further.
+
+Register the Trusted Publisher, then re-push the tag:
+
+```bash
+# 1. Register it — needs a logged-in npm session and an interactive 2FA.
+#    The flag is --file (the workflow filename), not --workflow.
+npm trust github playwright-summary-reporter \
+  --file publish.yml \
+  --repo salekinnewaz/playwright-summary-reporter \
+  --allow-publish -y
+
+# 2. Re-push the tag to trigger the workflow.
+cd ../playwright-summary-reporter
+git tag -d v2.1.2 && git push origin :refs/tags/v2.1.2
+git tag v2.1.2 main && git push origin v2.1.2
+```
+
+Or do step 1 in the npm web UI: the package page → *Settings* → Trusted
+Publisher → GitHub Actions → owner `md-salekin-newaz`, repo
+`playwright-summary-reporter`, workflow `publish.yml`, with **publish**
+enabled.
+
+The `npm trust` command builds the correct request and only fails at the
+final authentication step — it prints *"Two-factor authentication is
+required for this operation"* and then `401 Unauthorized ... "You must be
+logged in to publish packages."` The npm token in `~/.npmrc` is a
+2FA-bypass granular token, which cannot authorise this. It needs
+`npm login` first, or the web UI.
+
+## Sessions needed for LinkedIn and Reddit
+
+Both copies in this pack are ready, and neither can be posted without a
+logged-in session on that platform:
+
+- **LinkedIn** — the browser profile on this machine has a `li_at`
+  cookie, but it has been revoked server-side: LinkedIn answers with
+  `set-cookie: li_at=delete me` and bounces to the login page. A fresh
+  `npm login`-style sign-in is needed.
+- **Reddit** — there is no session at all, only a logged-out device id.
+  Reddit also serves its rule pages as `403` to anything that is not a
+  logged-in browser, so the rules in `reddit-playwright-post.md` have
+  never been verified. Read them before posting.
+
+Note the npm owner is `md-salekin-newaz`, which is not the same as the
+GitHub username `salekinnewaz`.
+
 ## After publishing
 
 - Re-run `npm run verify:seo` if the site changes.
+- Re-run `npm run verify:launch-links` after editing this pack — it checks
+  every URL in both packs, so a broken link is caught here rather than in
+  public.
 - The off-site copies should point back at the canonical post. Every link in
   this pack points at `https://salekin-dev.vercel.app` rather than a
   subdirectory, so the canonical is unambiguous.
